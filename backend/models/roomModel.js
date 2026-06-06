@@ -1,0 +1,42 @@
+import mongoose from "mongoose";
+
+const roomModel=new mongoose.Schema({
+    userId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"User",
+        required:true
+    },
+    roomName:{
+        type:String,
+        required:true
+    },
+    code:{
+        type:String,
+        unique:true,
+        required:true
+    },
+    members:{
+        type:[mongoose.Schema.Types.ObjectId],
+        ref:"User",
+        required:true
+    },
+    startedAt:{
+        type:Date,
+        default:Date.now
+    },
+    endAt:{
+        type:Date,
+        default:null
+    },
+    status:{
+        type:String,
+        enum:['Ongoing','ended'],
+        default:"Ongoing"
+    },
+    transcript:{
+        type:String,
+        default:""
+    }
+})
+
+export default mongoose.model("Room",roomModel)
