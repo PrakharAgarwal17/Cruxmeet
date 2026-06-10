@@ -135,3 +135,23 @@ export async function VerifyOtp(req, res) {
     return res.status(404).json({ message: "Something went wrong" });
   }
 }
+
+export function SignOut(req, res) {
+  try {
+    const logout = res.cookie("token", "", {
+      httpOnly: true,
+      sameSite: "strict",
+      maxAge: 0,
+    });
+
+    if (!logout) {
+      return res.status(500).json({ message: "not logout" });
+    }
+
+    return res.status(200).json({ message: "logout done" });
+
+  } catch (err) {
+      console.log(err)
+      return res.status(500).json({message:"Something went wrong "})
+  }
+}
