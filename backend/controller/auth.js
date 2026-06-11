@@ -155,3 +155,25 @@ export function SignOut(req, res) {
       return res.status(500).json({message:"Something went wrong "})
   }
 }
+
+export const googleSuccess = async (req, res) => {
+  try {
+    return res.status(200).json({
+      success: true,
+      message: "Google Login Successful",
+      user: req.user,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong",
+    });
+  }
+};
+
+export const googleFailure = (req, res) => {
+  return res.status(401).json({
+    success: false,
+    message: "Google Authentication Failed",
+  });
+};
