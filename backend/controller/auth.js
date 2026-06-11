@@ -68,11 +68,60 @@ export async function SignUp(req, res) {
       to: email,
       subject: "Your OTP to signup in Cruxmeet",
       html: `
-            <h2>Password Reset Request</h2>
-            <p>Your OTP is:</p>
-            <h1>${otp}</h1>
-            <p>This OTP will expire in 5 minutes.</p>
-        `,
+            <div style="
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f8;
+      padding: 20px;
+    ">
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td align="center">
+            <table width="400" cellpadding="0" cellspacing="0" style="
+              background: #ffffff;
+              border-radius: 8px;
+              padding: 20px;
+            ">
+              <tr>
+                <td style="text-align: center;">
+                  <h2 style="color: #333;">Converza</h2>
+                  <p style="color: #555; font-size: 14px;">
+                    Your OTP is
+                  </p>
+
+                  <div style="
+                    font-size: 28px;
+                    font-weight: bold;
+                    letter-spacing: 6px;
+                    background: #f0f4ff;
+                    padding: 12px 20px;
+                    border-radius: 6px;
+                    color: #1a73e8;
+                    display: inline-block;
+                  ">
+                    ${otp}
+                  </div>
+                   <p style="
+                    margin-top: 20px;
+                    color: #777;
+                    font-size: 12px;
+                  ">
+                    This OTP is valid for 5 minutes.
+                  </p>
+
+                  <p style="
+                    margin-top: 10px;
+                    color: #999;
+                    font-size: 11px;
+                  ">
+                    Please do not share this OTP with anyone.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>`,
     });
     OtpStorage.set(email, {
       otp,
