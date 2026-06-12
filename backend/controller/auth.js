@@ -207,6 +207,7 @@ export function SignOut(req, res) {
 
 export const googleSuccess = async (req, res) => {
   try {
+    console.log("Here")
     return res.status(200).json({
       success: true,
       message: "Google Login Successful",

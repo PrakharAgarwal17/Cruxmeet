@@ -15,7 +15,7 @@ router.post('/signout',SignOut)
 
 router.get("/google",passport.authenticate("google", {scope: ["profile", "email"],}));
 
-router.get("/google/callback",passport.authenticate("google", {failureRedirect: "/auth/google/failure",}),googleSuccess);
+router.get("/google/callback",passport.authenticate("google", {failureRedirect: "/api/auth/google/failure",}),googleSuccess);
 
 router.get("/google/failure", googleFailure);
 

@@ -3,8 +3,10 @@ import dotenv from "dotenv";
 import connectdb from "./config/ConnectDB.js";
 import auth from "./routes/authRoutes.js"
 import cookieParser from "cookie-parser";
+import "./config/passport.js";
 import session from "express-session";
 import passport from "passport";
+import profile from "./routes/profileRoutes.js"
 
 dotenv.config();
 const app=express()
@@ -26,10 +28,11 @@ app.use(express.json())
 app.use(express.urlencoded({extended:true}))
 
 app.get('/',(req,res)=>{
-    console.log("Working app")
+    res.send("Working website")
 })
 
 app.use('/api/auth',auth)
+app.use('/api/profile',profile)
 
 app.listen(3000,()=>{
     console.log("Server is working");
