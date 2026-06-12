@@ -43,9 +43,13 @@ export async function SignIn(req, res) {
 
 export async function SignUp(req, res) {
   try {
-    const { email, password, rememberMe } = req.body;
-    if (!email || !password) {
+    const { email, password,confirmPassword, rememberMe } = req.body;
+    if (!email || !password|| !confirmPassword) {
       return res.status(400).json({ message: "All fields need to be filled" });
+    }
+
+    if(password!==confirmPassword){
+      return res.status(400).json({message:"Password doesnt match"})
     }
 
     const existingUser = await userModel.findOne({ email });
