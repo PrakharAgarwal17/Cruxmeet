@@ -1,6 +1,6 @@
 import express from "express"
-import isloggedIn from "../middleware/isloggedIn"
-import { createRoom, joinRoom,leaveRoom,removeRoom,acceptJoin,rejectJoin } from "../controller/room"
+import isloggedIn from "../middleware/isloggedIn.js"
+import { createRoom, joinRoom,leaveRoom,removeRoom,acceptJoin,rejectJoin } from "../controller/room.js"
 
 const router=express.Router()
 
