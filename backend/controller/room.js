@@ -1,0 +1,199 @@
+import roomModel from "../models/roomModel"
+
+export async function createRoom(req, res) {
+    try {
+
+        const userId = req.userId
+
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized User" })
+        }
+
+        const { roomName } = req.body
+
+        if (!roomName) {
+            return res.status(400).json({ message: "All fields must be filled" })
+        }
+
+        let roomCode;
+        let existingRoom;
+
+        do {
+            roomCode = Math.floor(100000 + Math.random() * 900000);
+            existingRoom = await roomModel.findOne({ code: roomCode });
+        } while (existingRoom);
+
+        const createdRoom = await roomModel.create({
+            userId,
+            roomName,
+            code: roomCode,
+            members: [userId]
+        });
+
+        if (!createdRoom) {
+            return res.status(404).json({ message: "Room not created" })
+        }
+
+        return res.status(201).json({ message: `Room created successfully with code: ${roomCode}` })
+    } catch (err) {
+        console.log(err)
+        return res.status(500).json({ message: "Something went wrong" })
+    }
+}
+
+export async function joinRoom(req, res) {
+    try {
+        const userId = req.userId
+
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized User" })
+        }
+
+        const { roomCode } = req.body
+
+        if (!roomCode) {
+            return res.status(400).json({ message: "RoomCode must be entered" })
+        }
+
+        const room = await roomModel.findOneAndUpdate({ code: roomCode }, {
+            $addToSet: {
+                requestJoin: userId
+            }
+        }, { new: true }
+        )
+
+        if (!room) {
+            return res.status(404).json({ message: "Room not found" })
+        }
+
+        return res.status(200).json({ message: "Joined Room Successfully" })
+
+    } catch (err) {
+        console.log(err)
+        return res.status(500).json({ message: "Something went wrong" })
+    }
+}
+
+export async function leaveRoom(req, res) {
+    try {
+        const userId = req.userId
+
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized user" })
+        }
+
+        const roomCode = req.params?.code
+
+        if (!roomCode) {
+            return res.status(404).json({ message: "Room not found" })
+        }
+
+        const updateRoom = await roomModel.findOneAndUpdate({ code: roomCode }, {
+            $pull: {
+                members: userId
+            }
+        }, { new: true })
+
+        if (!updateRoom) {
+            return res.status(400).json({ message: "Unable to leave room" })
+        }
+
+        return res.status(200).json({ message: "Left Room Successfully" })
+
+    } catch (err) {
+        console.log(err)
+        return res.status(500).json({ message: "Something went wrong" })
+    }
+}
+
+export async function removeRoom(req, res) {
+    try {
+
+        const userId = req.userId
+
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized user" })
+        }
+
+        const roomCode = req.params?.code
+
+        if (!roomCode) {
+            return res.status(404).json({ message: "Room not found" })
+        }
+
+        const delRoom=await roomModel.findOneAndDelete({code:roomCode})
+
+        if(!delRoom){
+            return res.status(404).json({message:"Cant delete the room"})
+        }
+
+        return res.status(200).json({message:"Room deleted successfully"})
+
+    } catch (err) {
+       console.log(err)
+       return res.status(500).json({message:"Something went wrong"})
+    }
+}
+
+export async function acceptJoin(req,res){
+    try{
+        const userId=req.userId
+
+        if(!userId){
+            return res.status(401).json({ message: "Unauthorized user" })
+        }
+
+        const enteredUser=req.body
+
+        const roomCode=req.params.roomCode
+
+        const enterUser=await roomModel.findOneAndUpdate({code:roomCode},{
+            $pull:{
+                requestJoin:enteredUser
+            },
+            $addToSet:{
+                members:enteredUser
+            }
+        },{new:true})
+
+        if(!enterUser){
+             return res.status(402).json({message:"Cant join this user"})
+        }
+
+        return res.status(200).json({message:"User added Successfully"})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}
+
+export async function rejectJoin(req,res){
+    try{
+        const userId=req.userId
+
+        if(!userId){
+            return res.status(401).json({ message: "Unauthorized user" })
+        }
+
+        const enteredUser=req.body
+
+        const roomCode=req.params.roomCode
+
+        const rejectUser=await roomModel.findOneAndUpdate({code:roomCode},{
+            $pull:{
+                requestJoin:rejectUser
+            }
+        },{new:true})
+
+        if(!rejectUser){
+             return res.status(402).json({message:"Cant reject this user"})
+        }
+
+        return res.status(200).json({message:"Request declined Successfully"})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}

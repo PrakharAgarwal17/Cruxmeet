@@ -7,6 +7,7 @@ import "./config/passport.js";
 import session from "express-session";
 import passport from "passport";
 import profile from "./routes/profileRoutes.js"
+import room from "./routes/roomRoutes.js"
 
 dotenv.config();
 const app=express()
@@ -33,6 +34,7 @@ app.get('/',(req,res)=>{
 
 app.use('/api/auth',auth)
 app.use('/api/profile',profile)
+app.use('/api/room',room)
 
 app.listen(3000,()=>{
     console.log("Server is working");

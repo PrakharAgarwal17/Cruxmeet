@@ -20,6 +20,10 @@ const roomModel=new mongoose.Schema({
         ref:"User",
         required:true
     },
+    requestJoin:{
+        type:[mongoose.Schema.Types.ObjectId],
+        ref:"User"
+    },
     startedAt:{
         type:Date,
         default:Date.now
