@@ -43,20 +43,21 @@ export async function SignIn(req, res) {
 
 export async function SignUp(req, res) {
   try {
-    const { email, password,confirmPassword, rememberMe } = req.body;
+    const { email, password, confirmPassword, rememberMe } = req.body;
     if (!email || !password|| !confirmPassword) {
       return res.status(400).json({ message: "All fields need to be filled" });
     }
-
+    
     if(password!==confirmPassword){
       return res.status(400).json({message:"Password doesnt match"})
     }
-
+    
     const existingUser = await userModel.findOne({ email });
-
+    
     if (existingUser) {
-      return res.status(500).json({ message: "User already exists" });
+      return res.status(401).json({ message: "User already exists" });
     }
+    
 
     const otp = Math.floor(100000 + Math.random() * 900000);
     const transporter = nodemailer.createTransport({
@@ -167,7 +168,7 @@ export async function VerifyOtp(req, res) {
       isVerified: true,
     });
     const token = jwt.sign(
-      { id: createUser._id, email: data.email },
+      { id: createUser._id },
       process.env.JWT_PASS_KEY,
     );
 
@@ -176,6 +177,7 @@ export async function VerifyOtp(req, res) {
         httpOnly: true,
         maxAge: 24 * 30 * 60 * 60 * 1000,
       });
+      
     } else {
       res.cookie("token", token, {
         httpOnly: true,
@@ -211,12 +213,17 @@ export function SignOut(req, res) {
 
 export const googleSuccess = async (req, res) => {
   try {
-    console.log("Here")
-    return res.status(200).json({
-      success: true,
-      message: "Google Login Successful",
-      user: req.user,
-    });
+    const user=req.user
+    const email=user.email
+
+    const token=jwt.sign({id:user._id},process.env.JWT_PASS_KEY)
+
+    res.cookie("token",token,{
+      httpOnly:true,
+    })
+    
+
+    return res.redirect(`${process.env.FRONTEND_URL}/home`)
   } catch (error) {
     return res.status(500).json({
       success: false,

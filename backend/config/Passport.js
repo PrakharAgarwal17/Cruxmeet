@@ -14,18 +14,23 @@ passport.use(
     },
     async (accessToken, refreshToken, profile, done) => {
       try {
-        let user = await User.findOne({
-          provider: "google",
-          providerId: profile.id,
-        });
+        const email = profile.emails[0].value;
+
+        let user = await User.findOne({ email });
 
         if (!user) {
           user = await User.create({
-            email: profile.emails[0].value,
+            email,
             provider: "google",
             providerId: profile.id,
             isVerified: true,
           });
+        } else if (!user.providerId) {
+          user.provider = "google";
+          user.providerId = profile.id;
+          user.isVerified = true;
+
+          await user.save();
         }
 
         return done(null, user);
