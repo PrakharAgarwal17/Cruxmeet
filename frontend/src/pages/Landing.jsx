@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import landingImg from "../assets/landingPageBg.png";
 import landingImg2 from "../assets/landingPageBg2.png";
+import {useNavigate} from "react-router-dom"
 
 export default function Landing() {
   const allBgImages = [landingImg, landingImg2];
   const [currentImg, setcurrentImg] = useState(0)
+  const navigate=useNavigate()
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -52,7 +54,7 @@ export default function Landing() {
 
           <div className="flex items-center gap-4 mt-10">
             <button className="group bg-violet-300 text-black px-7 py-3.5 rounded-xl font-semibold shadow-[0_0_30px_rgba(196,181,253,0.35)] hover:scale-105 hover:bg-violet-200  transition-all duration-300">
-              <span className="flex items-center gap-2 ">Start for Free</span>
+              <span className="flex items-center gap-2 " onClick={()=>navigate("/signin")}>Start for Free</span>
             </button>
 
             <button className="px-7 py-3.5 rounded-xl bg-white/5 backdrop-blur-md border border-white/15 text-white font-medium hover:bg-white/10 hover:border-white/30 transition-all  duration-300">

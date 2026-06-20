@@ -1,15 +1,17 @@
 import meetingBg from "../assets/meetingBg.jpg"
 import ChatBg from "../assets/ChatBg.png"
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios"
 import { useNavigate } from "react-router-dom";
+import gsap from "gsap";
 
 function SignUp() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setconfirmPassword] = useState('')
   const [rememberMe, setrememberMe] = useState(false)
-  const [notification, setNotification] = useState('')
+  const [status,setStatus]=useState('')
+  const [resp,setResp]=useState('')
   const navigate=useNavigate()
 
   const BackendUrl = import.meta.env.VITE_BACKEND_URL
@@ -17,7 +19,8 @@ function SignUp() {
   async function handleSubmit(e) {
     e.preventDefault()
     if (password !== confirmPassword) {
-      setNotification('Please Enter the same Password')
+      setResp('Please Enter same Password')
+      setStatus(404)
       return
     }
 
@@ -25,15 +28,36 @@ function SignUp() {
       const response = await axios.post(`${BackendUrl}/api/auth/signup`, { email, password, confirmPassword, rememberMe })
       console.log(response)
       if(response.status===200){
-        setTimeout(()=>{
-          navigate('/verify')
-        },2000)
+          setStatus(200)
+          setResp(response.data.message)
+          setTimeout(()=>{
+               navigate('/verify')
+          },3000)
       }
       
     } catch (err) {
       console.log(err.response.data)
     }
   }
+
+  useEffect(()=>{
+    if (!status && !resp) return
+
+    gsap.to(".notification",{
+      x:200,
+      duration:1.5,
+      delay:1.5,
+      opacity:0
+    })
+
+    const timeout=setTimeout(()=>{
+        setStatus('')
+        setResp('')      
+    },3000)
+
+    return ()=>clearTimeout(timeout)
+  },[resp,status])
+
 
   async function handleGoogle(){
     try{
@@ -55,6 +79,14 @@ function SignUp() {
     >
 
       <div className="absolute inset-0 bg-black/70" />
+
+        {status && <div
+  className={`notification fixed top-20 right-4 z-50 w-[90vw] max-w-sm px-4 py-3 rounded-xl ${status===200?"bg-green-500 text-white":"bg-red-500 text-white"} text-slate-900 shadow-xl animate-slideIn`}>
+  <p className="text-center font-medium">
+    {resp}
+  </p>
+</div>}
+
 
       <div className="w-full max-w-md bg-white/10 backdrop-blur-xl  border border-white/20 rounded-3xl p-8 shadow-2xl" style={{
         backgroundImage:
@@ -118,11 +150,9 @@ function SignUp() {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl font-semibold text-slate-900 bg-gradient-to-r from-blue-500 via-blue-400 to-white shadow-lg hover:scale-[1.02] transition"
+            className="w-full py-3 rounded-xl  font-bold text-slate-900 bg-gradient-to-r from-blue-500 via-blue-300 to-white shadow-lg hover:scale-[1.02] transition"
           >
-            <span className="bg-gradient-to-r from-violet-600 font-extrabold via-purple-600 to-pink-600 bg-clip-text text-transparent">
               Sign Up
-            </span>
           </button>
         </form>
 
@@ -134,7 +164,7 @@ function SignUp() {
 
 
         <button
-          className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-white text-gray-800 font-medium hover:bg-gray-100 transition"
+          className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-white text-gray-800 font-medium hover:scale-[1.02] transition"
           onClick={handleGoogle}
         >
           <svg
@@ -166,7 +196,7 @@ function SignUp() {
 
         <p className="text-center text-white/80 mt-6">
           Already have an account?
-          <span className="ml-1 font-semibold text-violet-300 cursor-pointer">
+          <span className="ml-1 font-semibold text-violet-300 cursor-pointer hover:text-purple-400" onClick={()=>navigate("/signin")}>
             Login
           </span>
         </p>

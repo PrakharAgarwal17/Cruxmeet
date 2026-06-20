@@ -13,12 +13,12 @@ export async function SignIn(req, res) {
     }
     const searchEmail = await userModel.findOne({ email });
     if (!searchEmail) {
-      return res.status(400).json({ message: "Email not found" });
+      return res.status(400).json({ message: "Either Email or Password is incorrect" });
     }
     const isMatch = await bcrypt.compare(password, searchEmail.password);
 
     if (!isMatch) {
-      return res.status(400).json({ message: "Incorrect password" });
+      return res.status(400).json({ message: "Either Email or Password is incorrect" });
     }
     const token = jwt.sign(
       { id: searchEmail._id, email },
