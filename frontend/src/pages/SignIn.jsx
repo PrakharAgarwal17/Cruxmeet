@@ -5,13 +5,18 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import gsap from "gsap"
 
+import { useNotification } from "../contexts/NotificationContext";
+import Notification from "../components/Notification";
+
 function SignIn() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setrememberMe] = useState(false)
   const [status,setStatus]=useState('')
-  const [resp,setResp]=useState('')
   const navigate=useNavigate()
+
+  const {addNotification}=useNotification()
+  const {removeNotification}=useNotification()
 
   const submitHandler=async (e)=>{
        e.preventDefault()
@@ -21,14 +26,16 @@ function SignIn() {
          })
          if(response.status===200){
           setStatus(200)
-          setResp(response.data.message)
+          addNotification(response.data.message,200,"singleTime")
           setTimeout(()=>{
                navigate('/home')
           },4000)
          }
        }catch(err){
         setStatus(err.response.status)
-        setResp(err.response.data.message)
+        const message = err.response?.data?.message || "Something went wrong"
+        const code = err.response?.status || 500
+        addNotification(message,code,"singleTime")
        }
   }
 
@@ -41,22 +48,15 @@ function SignIn() {
   }
 
   useEffect(()=>{
-    if (!status && !resp) return
-
-    gsap.to(".notification",{
-      x:200,
-      duration:1.5,
-      delay:1.5,
-      opacity:0
-    })
+    if (!status) return
 
     const timeout=setTimeout(()=>{
         setStatus('')
-        setResp('')      
+        removeNotification("singleTime")  
     },4000)
 
     return ()=>clearTimeout(timeout)
-  },[resp,status])
+  },[status])
 
   return (
   <div
@@ -67,12 +67,7 @@ function SignIn() {
   >
     <div className="absolute inset-0 bg-black/70" />
 
-   {status && <div
-  className={`notification fixed top-20 right-4 z-50 w-[90vw] max-w-sm px-4 py-3 rounded-xl ${status===200?"bg-green-500 text-white":"bg-red-500 text-white"} text-slate-900 shadow-xl animate-slideIn`}>
-  <p className="text-center font-medium">
-    {resp}
-  </p>
-</div>}
+   {status && <Notification></Notification>}
 
     <div className="w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl"
     style={{backgroundImage:`url(${ChatBg})`}}>

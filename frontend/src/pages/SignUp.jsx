@@ -3,7 +3,9 @@ import ChatBg from "../assets/ChatBg.png"
 import { useState, useEffect } from "react";
 import axios from "axios"
 import { useNavigate } from "react-router-dom";
-import gsap from "gsap";
+
+import { useNotification } from "../contexts/NotificationContext";
+import Notification from "../components/Notification";
 
 function SignUp() {
   const [email, setEmail] = useState('')
@@ -11,16 +13,18 @@ function SignUp() {
   const [confirmPassword, setconfirmPassword] = useState('')
   const [rememberMe, setrememberMe] = useState(false)
   const [status,setStatus]=useState('')
-  const [resp,setResp]=useState('')
   const navigate=useNavigate()
+
+  const {addNotification}=useNotification()
+  const {removeNotification}=useNotification()
 
   const BackendUrl = import.meta.env.VITE_BACKEND_URL
 
   async function handleSubmit(e) {
     e.preventDefault()
     if (password !== confirmPassword) {
-      setResp('Please Enter same Password')
       setStatus(404)
+      addNotification('Please Enter same Password',404,"singleTime")
       return
     }
 
@@ -29,34 +33,29 @@ function SignUp() {
       console.log(response)
       if(response.status===200){
           setStatus(200)
-          setResp(response.data.message)
+          addNotification(response.data.message,200,"singleTime")
           setTimeout(()=>{
-               navigate('/verify')
+               navigate('/verify',{state:{email}})
           },3000)
       }
       
     } catch (err) {
-      console.log(err.response.data)
+      const message = err.response?.data?.message || "Something went wrong"
+      const code = err.response?.status || 500
+      setStatus(code)
+      addNotification(message, code, "singleTime")
     }
   }
 
   useEffect(()=>{
-    if (!status && !resp) return
-
-    gsap.to(".notification",{
-      x:200,
-      duration:1.5,
-      delay:1.5,
-      opacity:0
-    })
+    if (!status) return
 
     const timeout=setTimeout(()=>{
-        setStatus('')
-        setResp('')      
+        removeNotification("singleTime")    
     },3000)
 
     return ()=>clearTimeout(timeout)
-  },[resp,status])
+  },[status])
 
 
   async function handleGoogle(){
@@ -80,12 +79,7 @@ function SignUp() {
 
       <div className="absolute inset-0 bg-black/70" />
 
-        {status && <div
-  className={`notification fixed top-20 right-4 z-50 w-[90vw] max-w-sm px-4 py-3 rounded-xl ${status===200?"bg-green-500 text-white":"bg-red-500 text-white"} text-slate-900 shadow-xl animate-slideIn`}>
-  <p className="text-center font-medium">
-    {resp}
-  </p>
-</div>}
+        {status && <Notification></Notification>}
 
 
       <div className="w-full max-w-md bg-white/10 backdrop-blur-xl  border border-white/20 rounded-3xl p-8 shadow-2xl" style={{

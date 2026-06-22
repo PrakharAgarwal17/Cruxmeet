@@ -15,6 +15,13 @@ export async function SignIn(req, res) {
     if (!searchEmail) {
       return res.status(400).json({ message: "Either Email or Password is incorrect" });
     }
+
+    if (!searchEmail.password) {
+  return res.status(400).json({
+    message: "This account was created with Google. Please sign in using Google.",
+  });
+}
+
     const isMatch = await bcrypt.compare(password, searchEmail.password);
 
     if (!isMatch) {

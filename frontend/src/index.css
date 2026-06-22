@@ -3,3 +3,28 @@
 @theme {
   --font-mozilla: "Mozilla Headline", sans-serif;
 }
+
+@keyframes slideInOut {
+  0%   { opacity: 0; transform: translateX(40px); }
+  10%  { opacity: 1; transform: translateX(0); }
+  85%  { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(40px); }
+}
+ 
+.animate-slideInOut {
+  animation: slideInOut 3s ease forwards;
+  /* isolate into its own layer cleanly, no fractional-pixel seam */
+  transform-style: flat;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: subpixel-antialiased;
+}
+ 
+@keyframes shrinkBar {
+  from { width: 100%; }
+  to   { width: 0%; }
+}
+ 
+.animate-shrinkBar {
+  animation: shrinkBar 3s linear forwards;
+}
+ 
