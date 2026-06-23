@@ -10,7 +10,7 @@ function NotificationProvider({children}){
 
     const removeNotification=(type)=>{
         if(type==="singleTime"){
-            setNotification((prev)=>[...prev,prev.splice(-1)])
+            setNotification((prev)=>prev.slice(0,-1))
         }
     }
 

@@ -3,7 +3,6 @@ import ChatBg from "../assets/ChatBg.png"
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import gsap from "gsap"
 
 import { useNotification } from "../contexts/NotificationContext";
 import Notification from "../components/Notification";
@@ -17,12 +16,14 @@ function SignIn() {
 
   const {addNotification}=useNotification()
   const {removeNotification}=useNotification()
-
+  
   const submitHandler=async (e)=>{
        e.preventDefault()
        try{
          const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/auth/signin`,{
           email,password
+         },{
+          withCredentials:true
          })
          if(response.status===200){
           setStatus(200)

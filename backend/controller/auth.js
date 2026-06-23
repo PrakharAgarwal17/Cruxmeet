@@ -28,7 +28,7 @@ export async function SignIn(req, res) {
       return res.status(400).json({ message: "Either Email or Password is incorrect" });
     }
     const token = jwt.sign(
-      { id: searchEmail._id, email },
+      { id: searchEmail._id},
       process.env.JWT_PASS_KEY,
     );
     if (rememberMe) {
@@ -162,7 +162,6 @@ export async function VerifyOtp(req, res) {
         message: "OTP expired or not found",
       });
     }
-    console.log(data);
     if (Number(otp) !== data.otp) {
       return res.status(400).json({ message: "Incorrect OTP" });
     }
@@ -174,6 +173,7 @@ export async function VerifyOtp(req, res) {
       password: newPass,
       isVerified: true,
     });
+
     const token = jwt.sign(
       { id: createUser._id },
       process.env.JWT_PASS_KEY,
@@ -228,9 +228,7 @@ export const googleSuccess = async (req, res) => {
     res.cookie("token",token,{
       httpOnly:true,
     })
-    
-
-    return res.redirect(`${process.env.FRONTEND_URL}/home`)
+    return res.redirect(`${process.env.FRONTEND_URL}/profile`)
   } catch (error) {
     return res.status(500).json({
       success: false,

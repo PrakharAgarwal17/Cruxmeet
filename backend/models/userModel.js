@@ -18,6 +18,10 @@ const userModel=new mongoose.Schema({
     isVerified: {
         type: Boolean,
         default: false
+    },
+    existingProfile:{
+        type:Boolean,
+        default:false
     }
 })
 

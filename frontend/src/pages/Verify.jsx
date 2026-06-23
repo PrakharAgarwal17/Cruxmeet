@@ -23,12 +23,14 @@ function Verify() {
   async function submitHandler(e) {
     e.preventDefault()
     try {
-      const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/auth/verifyotp`, { email, otp });
+      const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/auth/verifyotp`, { email, otp },{
+        withCredentials:true
+      });
       if(response.status===200){
           setStatus(200)
           addNotification(response.data.message,200,"singleTime")
           setTimeout(()=>{
-               navigate('/home')
+               navigate('/profile',{state:{email}})
           },4000)
     }
   } catch (err) {

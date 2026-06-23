@@ -35,7 +35,7 @@ function SignUp() {
           setStatus(200)
           addNotification(response.data.message,200,"singleTime")
           setTimeout(()=>{
-               navigate('/verify',{state:{email}})
+               navigate('/verify',{state:email})
           },3000)
       }
       
