@@ -1,5 +1,5 @@
 import express from "express"
-import { SignUp } from "../controller/auth.js"
+import { checkAuth, SignUp } from "../controller/auth.js"
 import { SignIn } from "../controller/auth.js"
 import { VerifyOtp } from "../controller/auth.js"
 import { SignOut } from "../controller/auth.js"
@@ -18,5 +18,7 @@ router.get("/google",passport.authenticate("google", {scope: ["profile", "email"
 router.get("/google/callback",passport.authenticate("google", {failureRedirect: "/api/auth/google/failure",}),googleSuccess);
 
 router.get("/google/failure", googleFailure);
+
+router.get("/check",checkAuth)
 
 export default router
