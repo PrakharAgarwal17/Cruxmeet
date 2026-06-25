@@ -1,35 +1,34 @@
 import { useEffect, useState } from "react"
 import axios from "axios"
-import { AuthContext } from "./AuthContext"
+import { authContext } from "./AuthContext"
 
 
 function AuthProvider({ children }) {
     const [isauth, setisAuth] = useState(false)
-
+    const [loading, setLoading] = useState(true)
+    
     useEffect(() => {
-
-
+        
         const checkAuth = async () => {
             try {
                 const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/auth/check`, {
                     withCredentials: true
                 })
-                if (response.data.valid === true) {
-                    setisAuth(response.data.valid)
-                }
-                else {
-                    setisAuth(response.data.valid)
-                }
+                setisAuth(response.data.valid)
             } catch (err) {
                 console.log(err)
+            }finally {
+                setLoading(false) 
             }
         }
         checkAuth()
+    },[])
 
-        return <AuthContext.Provider value={{isauth}}>
+        return (
+        <authContext.Provider value={{ isauth,loading }}>
             {children}
-        </AuthContext.Provider>
-    })
+        </authContext.Provider>
+    )
 }
 
 export default AuthProvider

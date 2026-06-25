@@ -10,7 +10,6 @@ import Notification from "../components/Notification";
 function Verify() {
   const {state}=useLocation()
 
-  const [email, setEmail] = useState(state?.email||'')
   const [otp, setOtp] = useState('')
   const [status, setStatus] = useState('')
 
@@ -23,14 +22,14 @@ function Verify() {
   async function submitHandler(e) {
     e.preventDefault()
     try {
-      const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/auth/verifyotp`, { email, otp },{
+      const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/auth/verifyotp`, { email:state, otp },{
         withCredentials:true
       });
       if(response.status===200){
           setStatus(200)
           addNotification(response.data.message,200,"singleTime")
           setTimeout(()=>{
-               navigate('/profile',{state:{email}})
+               navigate('/profile')
           },4000)
     }
   } catch (err) {
@@ -79,8 +78,8 @@ function Verify() {
           <input
             type="email"
             placeholder="Email Address"
-            value={email}
-            onChange={(e) => { setEmail(e.target.value) }}
+            value={state}
+            readOnly
             required
             className="w-full px-4 py-3 rounded-xl bg-white/20 text-white placeholder-gray-300 outline-none border border-white/20 focus:border-blue-400"
           />

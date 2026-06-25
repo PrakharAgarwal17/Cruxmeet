@@ -1,11 +1,12 @@
 import {Navigate} from "react-router-dom"
-import { AuthContext } from '../contexts/AuthContext'
+import { useAuth } from '../contexts/AuthContext'
 import { Outlet } from 'react-router-dom'
 
 function ProtectedRoute() {
-  const isAuth=AuthContext()
+  const {isauth,loading}=useAuth()
+  if (loading) return <p>Loading...</p> 
   return(
-    isAuth?<Outlet />:<Navigate to="/signin"/>
+    isauth?<Outlet />:<Navigate to="/signin"/>
   )
 }
 

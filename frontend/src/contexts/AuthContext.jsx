@@ -2,6 +2,6 @@ import { useContext, createContext } from "react"
 
 export const authContext=createContext()
 
-export function AuthContext() {
+export function useAuth() {
    return useContext(authContext) 
 }
