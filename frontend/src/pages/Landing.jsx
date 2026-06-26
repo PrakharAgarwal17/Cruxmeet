@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import landingImg from "../assets/landingPageBg.png";
 import landingImg2 from "../assets/landingPageBg2.png";
 import {useNavigate} from "react-router-dom"
+import NavBar from "../components/NavBar";
 
 export default function Landing() {
   const allBgImages = [landingImg, landingImg2];
@@ -20,6 +21,7 @@ export default function Landing() {
     <div className="w-full h-screen overflow-hidden">
 
       <section className="relative w-full h-screen bg-cover bg-center">
+        <NavBar></NavBar>
 
         {allBgImages.map((Image, idx) => {
           return <div key={idx} className={`absolute inset-0 bg-cover bg-center transition-opacity duration-[2500ms] ${idx==currentImg?"opacity:100":"opacity-0"}`} style={{backgroundImage:`url(${Image})`}}>

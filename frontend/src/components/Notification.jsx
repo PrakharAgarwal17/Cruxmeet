@@ -17,7 +17,7 @@ function Notification() {
             <div className="h-1.5 w-full bg-slate-100">
               <div
                 className={`h-full ${
-                  data.status === 200 ? "bg-green-500" : "bg-red-500"
+                  data.status === 200||data.status===201 ? "bg-green-500" : "bg-red-500"
                 } animate-shrinkBar`}
               />
             </div>

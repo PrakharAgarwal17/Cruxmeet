@@ -3,6 +3,7 @@ import ChatBg from "../assets/ChatBg.png"
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import NavBar from "../components/NavBar";
 
 import { useNotification } from "../contexts/NotificationContext";
 import Notification from "../components/Notification";
@@ -67,6 +68,7 @@ function SignIn() {
     }}
   >
     <div className="absolute inset-0 bg-black/70" />
+    <NavBar></NavBar>
 
    {status && <Notification></Notification>}
 

@@ -4,7 +4,10 @@ import SignIn from "./pages/SignIn.jsx"
 import SignUp from "./pages/SignUp.jsx"
 import Verify from "./pages/Verify.jsx"
 import Profile from "./pages/Profile.jsx"
+import Home from "./pages/Home.jsx"
+import CreateRoom from "./pages/CreateRoom.jsx"
 import ProtectedRoute from "./components/ProtectedRoute.jsx"
+import Room from "./pages/Room.jsx"
 import { BrowserRouter as Router,Routes,Route } from "react-router-dom"
 
 function App() {
@@ -12,7 +15,6 @@ function App() {
   return (
     <>
     <Router>
-        <NavBar></NavBar>
       <Routes>
        <Route path="/" element={<Landing></Landing>}></Route>
        <Route path="/signin" element={<SignIn></SignIn>}></Route>
@@ -20,6 +22,9 @@ function App() {
        <Route path="/verify" element={<Verify></Verify>}></Route>
        <Route element={<ProtectedRoute></ProtectedRoute>}>
        <Route path="/profile" element={<Profile></Profile>}></Route>
+       <Route path="/home" element={<Home></Home>}></Route>
+       <Route path="/createRoom" element={<CreateRoom></CreateRoom>}></Route>
+       <Route path="/room/:roomCOde" element={<Room></Room>}></Route>
        </Route>
       </Routes>
     </Router>

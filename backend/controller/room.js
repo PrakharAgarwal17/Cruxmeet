@@ -34,7 +34,7 @@ export async function createRoom(req, res) {
             return res.status(404).json({ message: "Room not created" })
         }
 
-        return res.status(201).json({ message: `Room created successfully with code: ${roomCode}` })
+        return res.status(201).json({ message: `Room created successfully with code: ${roomCode}`,roomCode:`${roomCode}` })
     } catch (err) {
         console.log(err)
         return res.status(500).json({ message: "Something went wrong" })
@@ -49,7 +49,7 @@ export async function joinRoom(req, res) {
             return res.status(401).json({ message: "Unauthorized User" })
         }
 
-        const { roomCode } = req.body
+        const { roomCode } = req.params.roomCode
 
         if (!roomCode) {
             return res.status(400).json({ message: "RoomCode must be entered" })

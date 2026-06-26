@@ -1,14 +1,9 @@
-import { useEffect, useState } from "react"
 import {Link} from "react-router-dom"
+import { useAuth } from "../contexts/AuthContext"
 
 function NavBar() {
-    const [isAuth, setAuth] = useState(false)
-    useEffect(() => {
-        const token = localStorage.getItem('token')
-        if (token) {
-            setAuth(true)
-        }
-    }, [])
+    const authUser=useAuth()
+    console.log(authUser.isauth)
     return (
         <div>
             <nav className="absolute top-0 left-0 z-30 w-full px-10 py-7">
@@ -23,7 +18,7 @@ function NavBar() {
 
                     {/* Nav Links */}
                     <div className="flex gap-12">
-                        {(isAuth) ? (<>
+                        {(authUser.isauth) ? (<>
                             <Link
                                 to="#"
                                 className="text-white/80 hover:text-white transition-colors text-[18px] font-medium"
