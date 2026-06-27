@@ -209,3 +209,60 @@ export async function rejectJoin(req,res){
         return res.status(500).json({message:"Something went wrong"})
     }
 }
+
+export async function getRoom(req,res) {
+    try{
+        const userId=req.userId
+
+        if(!userId){
+            return res.status(401).json({ message: "Unauthorized user" })
+        }
+
+        const roomCode=req.params.roomCode
+
+        if(!roomCode){
+            return res.status(404).json({message:"Room not found"})
+        }
+
+        const roomData=await roomModel.findOne({code:roomCode})
+
+        if(!roomData){
+            return res.status(404).json({message:"Room Not Found"})
+        }
+
+        return res.status(200).json({roomData:roomData})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}
+
+export async function getRoomName(req,res){
+
+    try{
+        const userId=req.userId
+
+        if(!userId){
+            return res.status(401).json({ message: "Unauthorized user" })
+        }
+
+        const roomCode=req.params.roomCode
+
+        if(!roomCode){
+            return res.status(404).json({message:"Room not found"})
+        }
+
+        const roomData=await roomModel.findOne({code:roomCode}).select("roomName")
+
+        if(!roomData){
+            return res.status(404).json({message:"Room Not Found"})
+        }
+
+        return res.status(200).json({name:roomData.roomName})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}
