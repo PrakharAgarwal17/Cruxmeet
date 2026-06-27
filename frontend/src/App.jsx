@@ -1,13 +1,14 @@
 import Landing from "./pages/Landing.jsx"
-import NavBar from "./components/NavBar.jsx"
 import SignIn from "./pages/SignIn.jsx"
 import SignUp from "./pages/SignUp.jsx"
 import Verify from "./pages/Verify.jsx"
 import Profile from "./pages/Profile.jsx"
 import Home from "./pages/Home.jsx"
 import CreateRoom from "./pages/CreateRoom.jsx"
+import JoinRoom from "./pages/JoinRoom.jsx"
 import ProtectedRoute from "./components/ProtectedRoute.jsx"
 import Room from "./pages/Room.jsx"
+import WaitingRoom from "./pages/WaitingPage.jsx"
 import { BrowserRouter as Router,Routes,Route } from "react-router-dom"
 
 function App() {
@@ -24,7 +25,9 @@ function App() {
        <Route path="/profile" element={<Profile></Profile>}></Route>
        <Route path="/home" element={<Home></Home>}></Route>
        <Route path="/createRoom" element={<CreateRoom></CreateRoom>}></Route>
-       <Route path="/room/:roomCOde" element={<Room></Room>}></Route>
+       <Route path="/joinRoom" element={<JoinRoom></JoinRoom>}></Route>
+       <Route path="/room/:roomCode" element={<Room></Room>}></Route>
+       <Route path="/waiting/:roomCode" element={<WaitingRoom></WaitingRoom>}></Route>
        </Route>
       </Routes>
     </Router>

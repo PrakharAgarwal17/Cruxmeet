@@ -49,18 +49,30 @@ export async function joinRoom(req, res) {
             return res.status(401).json({ message: "Unauthorized User" })
         }
 
-        const { roomCode } = req.params.roomCode
+        const roomCode  = req.params.roomCode
 
         if (!roomCode) {
             return res.status(400).json({ message: "RoomCode must be entered" })
         }
 
-        const room = await roomModel.findOneAndUpdate({ code: roomCode }, {
-            $addToSet: {
-                requestJoin: userId
-            }
-        }, { new: true }
+        const roomData=await roomModel.findOneAndUpdate({code:roomCode})
+        let room=''
+
+        if(roomData.userId===userId){
+             room=await roomModel.findOneAndUpdate({code:roomCode},{
+                $addToSet:{
+                    members:userId
+                }
+            },{new:true})
+        }
+        else{
+             room = await roomModel.findOneAndUpdate({ code: roomCode }, {
+                $addToSet: {
+                    requestJoin: userId
+                }
+            }, { new: true }
         )
+    }
 
         if (!room) {
             return res.status(404).json({ message: "Room not found" })
@@ -182,7 +194,7 @@ export async function rejectJoin(req,res){
 
         const rejectUser=await roomModel.findOneAndUpdate({code:roomCode},{
             $pull:{
-                requestJoin:rejectUser
+                requestJoin:enteredUser
             }
         },{new:true})
 

@@ -206,6 +206,7 @@ function Profile() {
                   value={firstName}
                   onChange={(e) => setfirstName(e.target.value)}
                   placeholder="Rahul"
+                  maxLength={30}
                   className="w-full bg-[#1D1E21] border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                 />
               </div>
@@ -218,7 +219,7 @@ function Profile() {
                 </label>
                 <input
                   id="lastName"
-                  
+                  maxLength={30}
                   type="text"
                   name="lastName"
                   value={lastName}
@@ -258,7 +259,7 @@ function Profile() {
               </label>
               <input
                 id="contact"
-                
+                maxLength={15}
                 type="tel"
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}

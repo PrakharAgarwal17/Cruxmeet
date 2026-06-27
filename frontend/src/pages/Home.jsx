@@ -27,7 +27,7 @@ function Home() {
               Host New Meeting
             </button>
 
-            <button className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-zinc-600 transition-all duration-200 active:scale-95 text-white text-sm font-medium px-6 py-3 rounded-2xl">
+            <button className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-zinc-600 transition-all duration-200 active:scale-95 text-white text-sm font-medium px-6 py-3 rounded-2xl" onClick={()=>navigate('/joinRoom')}>
               <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276L20 10V18H4V6L8.553 3.724 12 6" />
               </svg>
