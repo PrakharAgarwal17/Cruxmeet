@@ -3,12 +3,27 @@ import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { useNotification } from "../contexts/NotificationContext"
 import Notification from "../components/Notification"
+import { useNavigate } from "react-router-dom"
 
 function WaitingRoom() {
     const {roomCode}=useParams()
     const [roomName,setroomName]=useState('')
     const {addNotification,removeNotification}=useNotification()
     const [status,setStatus]=useState('')
+    const navigate=useNavigate()
+
+    const handleLeave=async ()=>{
+        try{
+            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/rejectJoin/${roomCode}`,{},{
+                withCredentials:true
+            })
+            navigate('/home')
+        }catch(err){
+            setStatus(err?.response?.status)
+            addNotification('Cant find room Data',err?.response?.status,"singleTime")
+        }
+    }
+
     useEffect(()=>{
         async function getData(){
             try{
@@ -23,6 +38,9 @@ function WaitingRoom() {
         }
         getData()
 
+    },[])
+
+    useEffect(()=>{
         setTimeout(()=>{
              removeNotification("singleTime")
         },4000)
@@ -73,7 +91,7 @@ function WaitingRoom() {
         </div>
 
         {/* Cancel button */}
-        <button className="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">
+        <button className="text-sm text-zinc-500 hover:text-zinc-300 transition-colors hover:cursor-pointer" onClick={handleLeave}>
           Leave waiting room
         </button>
 
