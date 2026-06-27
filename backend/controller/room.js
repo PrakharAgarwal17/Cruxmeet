@@ -155,13 +155,11 @@ export async function acceptJoin(req,res){
             return res.status(401).json({ message: "Unauthorized user" })
         }
 
-        const enteredUser=req.body
-
         const roomCode=req.params.roomCode
 
         const enterUser=await roomModel.findOneAndUpdate({code:roomCode},{
             $pull:{
-                requestJoin:enteredUser
+                requestJoin:userId
             },
             $addToSet:{
                 members:enteredUser
@@ -188,13 +186,11 @@ export async function rejectJoin(req,res){
             return res.status(401).json({ message: "Unauthorized user" })
         }
 
-        const enteredUser=req.body
-
         const roomCode=req.params.roomCode
 
         const rejectUser=await roomModel.findOneAndUpdate({code:roomCode},{
             $pull:{
-                requestJoin:enteredUser
+                requestJoin:userId
             }
         },{new:true})
 
