@@ -14,9 +14,15 @@ function AuthProvider({ children }) {
                 const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/auth/check`, {
                     withCredentials: true
                 })
+
                 setisAuth(response.data.valid)
+
             } catch (err) {
-                console.log(err)
+                if(err.response?.status===401){
+                    setisAuth(false)
+                }else{
+                    console.log(err)
+                }
             }finally {
                 setLoading(false) 
             }

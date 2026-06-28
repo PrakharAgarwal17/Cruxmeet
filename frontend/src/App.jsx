@@ -8,6 +8,7 @@ import CreateRoom from "./pages/CreateRoom.jsx"
 import JoinRoom from "./pages/JoinRoom.jsx"
 import ProtectedRoute from "./components/ProtectedRoute.jsx"
 import Room from "./pages/Room.jsx"
+import NotFound from "./pages/NotFound.jsx"
 import WaitingRoom from "./pages/WaitingPage.jsx"
 import { BrowserRouter as Router,Routes,Route } from "react-router-dom"
 
@@ -29,6 +30,7 @@ function App() {
        <Route path="/room/:roomCode" element={<Room></Room>}></Route>
        <Route path="/waiting/:roomCode" element={<WaitingRoom></WaitingRoom>}></Route>
        </Route>
+       <Route path="*" element={<NotFound></NotFound>}></Route>
       </Routes>
     </Router>
     </>

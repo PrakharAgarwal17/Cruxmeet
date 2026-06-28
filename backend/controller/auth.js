@@ -248,12 +248,12 @@ export async function checkAuth(req,res){
   try{
       const token=req.cookies.token
       if(!token){
-        return res.status(401).json({valid:false})
+        return res.status(200).json({valid:false})
       }
       const verifyUser=jwt.verify(token,process.env.JWT_PASS_KEY)
       const user=await userModel.findOne({_id:verifyUser.id}).select("_id")
       if(!user){
-        return res.status(404).json({valid:false})
+        return res.status(200).json({valid:false})
       }
       return res.status(200).json({valid:true})
   } catch(err){
