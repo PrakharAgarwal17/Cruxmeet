@@ -1,6 +1,6 @@
 import express from "express"
 import isloggedIn from "../middleware/isloggedIn.js"
-import { createRoom, joinRoom,leaveRoom,removeRoom,acceptJoin,rejectJoin,getRoom, getRoomName } from "../controller/room.js"
+import { createRoom, joinRoom,leaveRoom,removeRoom,acceptJoin,rejectJoin,getRoom, getRoomName, getAllRooms } from "../controller/room.js"
 
 const router=express.Router()
 
@@ -12,5 +12,6 @@ router.post("/acceptJoin/:roomCode",isloggedIn,acceptJoin)
 router.post("/rejectJoin/:roomCode",isloggedIn,rejectJoin)
 router.get("/getRoom/:roomCode",isloggedIn,getRoom)
 router.get("/getRoomName/:roomCode",isloggedIn,getRoomName)
+router.get("/getAllRoom",isloggedIn,getAllRooms)
 
 export default router
