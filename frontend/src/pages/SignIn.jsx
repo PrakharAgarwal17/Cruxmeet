@@ -29,9 +29,15 @@ function SignIn() {
          if(response.status===200){
           setStatus(200)
           addNotification(response.data.message,200,"singleTime")
-          setTimeout(()=>{
-               navigate('/home')
-          },4000)
+          if(response.data.profileStatus===true){
+            setTimeout(()=>{
+                 navigate('/home')
+            },4000)
+          }else{
+            setTimeout(()=>{
+              navigate('/profile')
+            },4000)
+          }
          }
        }catch(err){
         setStatus(err.response.status)

@@ -41,7 +41,7 @@ export async function SignIn(req, res) {
         httpOnly: true,
       });
     }
-    return res.status(200).json({ message: "Sign in successful" });
+    return res.status(200).json({ message: "Sign in successful",profileStatus: searchEmail.existingProfile });
   } catch (err) {
     console.log(err);
     return res.status(404).json({ message: "Something went wrong" });
