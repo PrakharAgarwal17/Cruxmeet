@@ -131,7 +131,7 @@ function Home() {
 
                 <div className="flex items-center gap-3">
                   <button className="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 hover:text-white flex gap-2 px-6 items-center py-2.5 rounded-2xl text-sm font-medium transition-all active:scale-95"
-                  onClick={()=>handleRejoin(data.roomCode)}>
+                  onClick={()=>handleRejoin(data.code)}>
                     Rejoin
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M7 7h10v10" />
