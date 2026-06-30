@@ -1,10 +1,9 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { usePopUp } from '../contexts/PopUpContext'
 import axios from 'axios'
-import { useNavigate } from 'react-router-dom'
+
 
 function PopUp() {
-    const navigate=useNavigate()
     const {type,targetId,targetName,closePopUp}=usePopUp()
     const display=[
         {

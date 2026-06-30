@@ -11,6 +11,7 @@ function Home() {
   const navigate = useNavigate()
   const { addNotification, removeNotification } = useNotification()
   const [roomData, setroomData] = useState([])
+  const [summaryData,setsummaryData]=useState([])
   const [status, setStatus] = useState('')
   const {popUp,showPopUp}=usePopUp()
 
@@ -22,6 +23,12 @@ function Home() {
         })
         if (recievedData.status === 200) {
           setroomData(recievedData.data.roomData)
+        }
+        const recievedSummary=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/summary,getAllSummary`,{
+          withCredentials:true
+        })
+        if(recievedSummary.status===200){
+          setsummaryData(recievedSummary.data.summaryData)
         }
       } catch (err) {
         const errStatus = err.response.status || 500
@@ -39,6 +46,10 @@ function Home() {
     }catch(err){
       console.log("No Data Found")
     }
+  }
+
+  function handleRejoin(roomCode){
+    navigate(`/room/${roomCode}`)
   }
 
   useEffect(() => {
@@ -96,7 +107,7 @@ function Home() {
 
           <div className="space-y-4">
 
-            {roomData.length === 0 ? <p className="text-sm font-semibold text-zinc-300 text-center p-10">Rooms Created By You can be seen here</p> : roomData.map((data, idx) => {
+            {roomData.length === 0 ? <p className="text-sm font-semibold text-zinc-300 text-center p-10">Ongoing rooms Created By You can be seen here</p> : roomData.map((data, idx) => {
               let createdAt = new Date(data.startedAt)
               return <div key={idx} className="group bg-[#161719] border border-zinc-800 hover:border-zinc-600 rounded-3xl p-6 flex items-center justify-between transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/50">
                 <div className="flex items-center gap-5">
@@ -119,7 +130,8 @@ function Home() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <button className="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 hover:text-white flex gap-2 px-6 items-center py-2.5 rounded-2xl text-sm font-medium transition-all active:scale-95">
+                  <button className="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 hover:text-white flex gap-2 px-6 items-center py-2.5 rounded-2xl text-sm font-medium transition-all active:scale-95"
+                  onClick={()=>handleRejoin(data.roomCode)}>
                     Rejoin
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M7 7h10v10" />
@@ -141,16 +153,12 @@ function Home() {
         <div>
           <div className="flex items-center justify-between mb-6">
             <p className="text-sm font-semibold text-zinc-300 tracking-wide">SAVED SUMMARIES</p>
-            <span className="text-xs bg-zinc-900 text-zinc-500 px-3.5 py-1 rounded-full">12 saved</span>
+            <span className="text-xs bg-zinc-900 text-zinc-500 px-3.5 py-1 rounded-full">{summaryData.length}</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              { date: "Jun 2, 2025", summary: "Strong frontend candidate. Solid React fundamentals, struggled with system design.", duration: "43 min" },
-              { date: "May 28, 2025", summary: "Confident communicator with structured answers. Recommended for a second round.", duration: "37 min" },
-              { date: "May 21, 2025", summary: "Could not explain time complexity. Uncertain about past project contributions.", duration: "51 min" },
-              { date: "May 14, 2025", summary: "Excellent problem-solving approach. Asked clarifying questions before coding.", duration: "39 min" },
-            ].map((item, i) => (
+         {summaryData.length===0?<p className="text-sm font-semibold text-zinc-300 text-center p-10">No Summaries Saved Yet</p>:
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {summaryData.map((item, i) => (
               <div
                 key={i}
                 className="group bg-[#161719] border border-zinc-800 hover:border-zinc-600 rounded-3xl p-6 transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/50 cursor-pointer"
@@ -185,6 +193,7 @@ function Home() {
               </div>
             ))}
           </div>
+      }
         </div>
 
       </div>
