@@ -1,175 +1,280 @@
-
+import axios from "axios"
+import { useState,useEffect } from "react"
+import { useParams } from "react-router-dom"
+import Notification from "../components/Notification"
+import { useNotification } from "../contexts/NotificationContext"
 
 function Room() {
+  const [roomData,setroomData]=useState({})
+  const [currentUser,setcurrentUser]=useState('')
+  const [status,setStatus]=useState('')
+  const {roomCode}=useParams()
+  const {addNotification,removeNotification}=useNotification()
+  
+  const handleCopy=()=>{
+    try{
+       navigator.clipboard.writeText(roomCode)
+    }catch(err){
+      console.log(err)
+    }
+  }
+
+  useEffect(()=>{
+      const getRoomData=async()=>{
+        try{
+            const response=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/room/getRoom/${roomCode}`,{
+              withCredentials:true
+            })
+
+            if(response.status===200){
+              setStatus(200)
+              addNotification("Successfully Joined room",200,"singleTime")
+              setroomData(response.data.roomData)
+              setcurrentUser(response.data.currentUser)
+            }
+        }catch(err){
+          addNotification(err.response.data.message,err.response.status,"singleTime")
+        }
+      }
+      getRoomData()
+  },[])
+
+  useEffect(()=>{
+     setTimeout(()=>{
+      removeNotification("singleTime")
+     },4000)
+  },[status])
+
   return (
-    <div className="h-screen bg-[#0E0F11] flex overflow-hidden">
-
-      {/* Center — Video Call Area (60%) */}
-      <div className="flex-1 flex flex-col p-4">
-
-        {/* Room info bar */}
-        <div className="flex items-center justify-between mb-4 px-2">
-          <div className="flex items-center gap-3">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
-            </span>
-            <p className="text-sm font-medium text-white">Frontend Developer Interview</p>
-          </div>
-          <div className="flex items-center gap-2 bg-[#161719] border border-zinc-800 rounded-full px-3 py-1.5">
-            <span className="text-xs text-zinc-500">Code</span>
-            <span className="text-xs font-mono text-zinc-300">AX9KL2</span>
-            <button className="text-zinc-500 hover:text-zinc-300 transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* Video grid */}
-        <div className="flex-1 grid grid-cols-2 gap-3 mb-4">
-
-          {/* Host tile */}
-          <div className="relative bg-[#161719] border border-zinc-800 rounded-2xl flex items-center justify-center overflow-hidden">
-            <div className="flex flex-col items-center gap-2">
-              <div className="w-16 h-16 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
-            </div>
-            <div className="absolute bottom-3 left-3 bg-black/50 text-zinc-200 text-xs px-2.5 py-1 rounded-full">
-              You (Host)
-            </div>
-            <div className="absolute top-3 right-3 w-6 h-6 rounded-full bg-red-500/90 flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/>
-              </svg>
-            </div>
-          </div>
-
-          {/* Candidate tile */}
-          <div className="relative bg-[#161719] border border-zinc-800 rounded-2xl flex items-center justify-center overflow-hidden">
-            <div className="flex flex-col items-center gap-2">
-              <div className="w-16 h-16 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
-            </div>
-            <div className="absolute bottom-3 left-3 bg-black/50 text-zinc-200 text-xs px-2.5 py-1 rounded-full">
-              Rahul Sharma
-            </div>
-          </div>
-
-        </div>
-
-        {/* Controls bar */}
-        <div className="flex items-center justify-center gap-3 py-2">
-          <button className="w-11 h-11 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 flex items-center justify-center transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-4.5 h-4.5 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
-            </svg>
-          </button>
-
-          <button className="w-11 h-11 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 flex items-center justify-center transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-4.5 h-4.5 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-          </button>
-
-          <button className="w-11 h-11 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 flex items-center justify-center transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-4.5 h-4.5 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 17V7m0 10l-4-4m4 4l4-4m4-6v10m0-10l4 4m-4-4l-4 4" />
-            </svg>
-          </button>
-
-          <button className="bg-red-500 hover:bg-red-400 transition-colors text-white text-sm font-medium px-6 py-2.5 rounded-full ml-2">
-            End meeting
-          </button>
-        </div>
-
+    <div className="h-screen w-full bg-[#0E0F11] relative overflow-hidden">
+ 
+  <input type="radio" name="panel" id="panel-none" className="hidden peer/none" />
+  <input type="radio" name="panel" id="panel-chat" className="hidden peer/chat" />
+  <input type="radio" name="panel" id="panel-members" className="hidden peer/members" />
+  <input type="radio" name="panel" id="panel-requests" className="hidden peer/requests" />
+ 
+  <div className="absolute inset-0 grid grid-cols-2 gap-3 p-4 pt-16 pb-24">
+   {status&&<Notification></Notification>}
+ 
+    <div className="relative bg-[#161719] border border-white/[0.06] rounded-2xl flex items-center justify-center overflow-hidden">
+      <div className="absolute inset-0 opacity-40" style={{background:"radial-gradient(120% 90% at 50% 20%, rgba(99,102,241,0.10), transparent 60%)",}}></div>
+      <div className="relative w-16 h-16 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
       </div>
-
-      {/* Right — Chat + Invite (40% combined) */}
-      <div className="w-[360px] flex flex-col border-l border-zinc-800 p-4 gap-4">
-
-        {/* Chat section (60% of right panel) */}
-        <div className="flex-[8] flex flex-col bg-[#161719] border border-zinc-800 rounded-2xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-zinc-800">
-            <p className="text-sm font-medium text-white">Chat</p>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
-            <div className="flex flex-col">
-              <p className="text-xs text-zinc-500 mb-0.5">Rahul Sharma · 2:14 PM</p>
-              <p className="text-sm text-zinc-200 bg-zinc-800/60 rounded-lg px-3 py-2 max-w-[85%]">
-                Hi, thanks for having me!
-              </p>
-            </div>
-            <div className="flex flex-col items-end">
-              <p className="text-xs text-zinc-500 mb-0.5">You · 2:15 PM</p>
-              <p className="text-sm text-zinc-200 bg-indigo-500/20 rounded-lg px-3 py-2 max-w-[85%]">
-                Of course, let's get started.
-              </p>
-            </div>
-          </div>
-
-          <div className="px-3 py-3 border-t border-zinc-800 flex items-center gap-2">
-            <input
-              type="text"
-              placeholder="Type a message"
-              className="flex-1 bg-[#1D1E21] border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-            />
-            <button className="w-9 h-9 rounded-lg bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center transition-colors flex-shrink-0">
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* Invite section (40% of right panel) */}
-        <div className="flex-[4] flex flex-col bg-[#161719] border border-zinc-800 rounded-2xl p-4">
-          <p className="text-sm font-medium text-white mb-3">Invite to room</p>
-
-          <div className="flex items-center gap-2 mb-4">
-            <input
-              type="text"
-              readOnly
-              value="AX9KL2"
-              className="flex-1 bg-[#1D1E21] border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-300 font-mono focus:outline-none"
-            />
-            <button className="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-xs font-medium px-3 py-2 rounded-lg transition-colors flex-shrink-0">
-              Copy
-            </button>
-          </div>
-
-          <p className="text-xs text-zinc-500 mb-2">In this room</p>
-          <div className="flex-1 overflow-y-auto space-y-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center flex-shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
-              <p className="text-sm text-zinc-300">You (Host)</p>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center flex-shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
-              <p className="text-sm text-zinc-300">Rahul Sharma</p>
-            </div>
-          </div>
-        </div>
-
+      <div className="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm text-zinc-200 text-xs px-2.5 py-1 rounded-full">You (Host)</div>
+      <div className="absolute top-3 right-3 w-6 h-6 rounded-full bg-rose-500/90 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/>
+        </svg>
       </div>
-
     </div>
+ 
+    <div className="relative bg-[#161719] border border-white/[0.06] rounded-2xl flex items-center justify-center overflow-hidden">
+      <div className="absolute inset-0 opacity-40" style={{background: "radial-gradient(120% 90% at 50% 20%, rgba(99,102,241,0.10), transparent 60%)"}}></div>
+      <div className="relative w-16 h-16 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+      </div>
+      <div className="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm text-zinc-200 text-xs px-2.5 py-1 rounded-full">Rahul Sharma</div>
+    </div>
+ 
+  </div>
+ 
+  <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-5 py-4">
+    <div className="flex items-center gap-3 bg-black/40 backdrop-blur-xl border border-white/10 rounded-full pl-3 pr-4 py-1.5">
+      <span className="relative flex h-2 w-2">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+      </span>
+      <p className="text-sm font-medium text-white">Frontend Developer Interview</p>
+    </div>
+ 
+    <div className="flex items-center gap-2 bg-black/40 backdrop-blur-xl border border-white/10 rounded-full px-3 py-1.5">
+      <span className="text-xs text-zinc-500">Code</span>
+      <span className="text-xs font-mono text-zinc-300">{roomCode}</span>
+      <button className="hover:cursor-pointer" onClick={handleCopy}>
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      </svg>
+      </button>
+    </div>
+  </div>
+ 
+  <div className="absolute top-1/2 -translate-y-1/2 right-5 flex flex-col gap-2.5 z-30">
+ 
+    <label htmlFor="panel-chat" className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 backdrop-blur-xl border bg-black/40 border-white/10 text-zinc-300 hover:bg-black/60 hover:text-white peer-checked/chat:bg-indigo-500 peer-checked/chat:border-indigo-400 peer-checked/chat:text-white peer-checked/chat:shadow-lg peer-checked/chat:shadow-indigo-500/30">
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8-1.06 0-2.077-.16-3.02-.457L3 21l1.5-4.5A7.94 7.94 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+      </svg>
+    </label>
+ 
+    <label htmlFor="panel-members" className="relative w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 backdrop-blur-xl border bg-black/40 border-white/10 text-zinc-300 hover:bg-black/60 hover:text-white peer-checked/members:bg-indigo-500 peer-checked/members:border-indigo-400 peer-checked/members:text-white peer-checked/members:shadow-lg peer-checked/members:shadow-indigo-500/30">
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m5-3a4 4 0 100-8 4 4 0 000 8zm6 3a4 4 0 00-3-3.87" />
+      </svg>
+    </label>
+ 
+    <label htmlFor="panel-requests" className="relative w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 backdrop-blur-xl border bg-black/40 border-white/10 text-zinc-300 hover:bg-black/60 hover:text-white peer-checked/requests:bg-indigo-500 peer-checked/requests:border-indigo-400 peer-checked/requests:text-white peer-checked/requests:shadow-lg peer-checked/requests:shadow-indigo-500/30">
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center border-2 border-[#0E0F11]">2</span>
+    </label>
+ 
+  </div>
+ 
+  <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-3 py-5">
+    <button className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl hover:bg-black/55 border border-white/10 flex items-center justify-center transition-colors">
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
+      </svg>
+    </button>
+    <button className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl hover:bg-black/55 border border-white/10 flex items-center justify-center transition-colors">
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      </svg>
+    </button>
+    <button className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl hover:bg-black/55 border border-white/10 flex items-center justify-center transition-colors">
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 17V7m0 10l-4-4m4 4l4-4m4-6v10m0-10l4 4m-4-4l-4 4" />
+      </svg>
+    </button>
+    <button className="bg-rose-500 hover:bg-rose-400 transition-colors text-white text-sm font-medium px-6 py-2.5 rounded-full ml-2 flex items-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 5.25L20.25 18.75M6.5 8.5c1-1.5 2.8-2.5 5.5-2.5s4.5 1 5.5 2.5m-9 4c.7-.8 1.9-1.3 3.5-1.3s2.8.5 3.5 1.3m-5.7 3.8a2 2 0 002.4 0" />
+      </svg>
+      End meeting
+    </button>
+  </div>
+ 
+  <label htmlFor="panel-none" className="hidden peer-checked/chat:block peer-checked/members:block peer-checked/requests:block fixed inset-0 bg-black/30 backdrop-blur-[2px] z-40"></label>
+ 
+  <div className="hidden peer-checked/chat:flex fixed top-0 right-0 h-full w-full sm:w-[380px] z-50 p-0 sm:p-3 flex-col">
+    <div className="h-full sm:h-[calc(100%-24px)] sm:my-3 bg-[#161719]/95 backdrop-blur-2xl border border-white/10 sm:rounded-2xl flex flex-col shadow-2xl">
+      <div className="flex items-center justify-between px-4 py-3.5 border-b border-white/10 shrink-0">
+        <p className="text-sm font-medium text-white">Chat</p>
+        <label htmlFor="panel-none" className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </label>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+        <div className="flex flex-col">
+          <p className="text-xs text-zinc-500 mb-1">Rahul Sharma · 2:14 PM</p>
+          <p className="text-sm text-zinc-200 bg-white/[0.06] rounded-lg px-3 py-2 max-w-[85%]">Hi, thanks htmlFor having me!</p>
+        </div>
+        <div className="flex flex-col items-end">
+          <p className="text-xs text-zinc-500 mb-1">You · 2:15 PM</p>
+          <p className="text-sm text-zinc-100 bg-indigo-500/20 rounded-lg px-3 py-2 max-w-[85%]">Of course, let's get started.</p>
+        </div>
+      </div>
+      <div className="px-3 py-3 border-t border-white/10 flex items-center gap-2 shrink-0">
+        <input type="text" placeholder="Type a message" className="flex-1 bg-white/[0.05] border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all" />
+        <button className="w-9 h-9 rounded-lg bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center transition-colors shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+ 
+  <div className="hidden peer-checked/members:flex fixed top-0 right-0 h-full w-full sm:w-[380px] z-50 p-0 sm:p-3 flex-col">
+    <div className="h-full sm:h-[calc(100%-24px)] sm:my-3 bg-[#161719]/95 backdrop-blur-2xl border border-white/10 sm:rounded-2xl flex flex-col shadow-2xl">
+      <div className="flex items-center justify-between px-4 py-3.5 border-b border-white/10 shrink-0">
+        <p className="text-sm font-medium text-white">Current members</p>
+        <label htmlFor="panel-none" className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </label>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 space-y-1">
+ 
+        <div className="flex items-center justify-between py-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400 font-semibold">P</div>
+            <div>
+              <p className="text-sm text-white">You</p>
+              <p className="text-xs text-indigo-400">Host</p>
+            </div>
+          </div>
+          <span className="text-xs text-emerald-400">● Online</span>
+        </div>
+ 
+        <div className="flex items-center justify-between py-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 font-semibold">R</div>
+            <p className="text-sm text-zinc-300">Rahul Sharma</p>
+          </div>
+          <span className="text-xs text-emerald-400">● Online</span>
+        </div>
+ 
+        <div className="flex items-center justify-between py-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 font-semibold">A</div>
+            <p className="text-sm text-zinc-300">Aman Singh</p>
+          </div>
+          <span className="text-xs text-zinc-500">● Idle</span>
+        </div>
+
+        {roomData.members.map(()=>{
+          return <div className="flex items-center justify-between py-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 font-semibold">R</div>
+            <p className="text-sm text-zinc-300">Rahul Sharma</p>
+          </div>
+          <span className="text-xs text-emerald-400">● Online</span>
+        </div> 
+        })}
+ 
+      </div>
+    </div>
+  </div>
+ 
+  <div className="hidden peer-checked/requests:flex fixed top-0 right-0 h-full w-full sm:w-[380px] z-50 p-0 sm:p-3 flex-col">
+    <div className="h-full sm:h-[calc(100%-24px)] sm:my-3 bg-[#161719]/95 backdrop-blur-2xl border border-white/10 sm:rounded-2xl flex flex-col shadow-2xl">
+      <div className="flex items-center justify-between px-4 py-3.5 border-b border-white/10 shrink-0">
+        <p className="text-sm font-medium text-white">Join requests</p>
+        <label htmlFor="panel-none" className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </label>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 space-y-1">
+ 
+        <div className="flex items-center justify-between py-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 font-semibold">V</div>
+            <p className="text-sm text-zinc-200">Priya Verma</p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 px-2.5 py-1.5 rounded-lg transition-colors">Accept</button>
+            <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 py-1.5 rounded-lg transition-colors">Decline</button>
+          </div>
+        </div>
+ 
+        <div className="flex items-center justify-between py-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 font-semibold">K</div>
+            <p className="text-sm text-zinc-200">Karan Mehta</p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 px-2.5 py-1.5 rounded-lg transition-colors">Accept</button>
+            <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 py-1.5 rounded-lg transition-colors">Decline</button>
+          </div>
+        </div>
+ 
+      </div>
+    </div>
+  </div>
+ 
+</div>
   )
 }
 

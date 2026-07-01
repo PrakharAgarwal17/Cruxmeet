@@ -1,5 +1,5 @@
-import chatModel from "../models/chatModel"
-import roomModel from "../models/roomModel"
+import chatModel from "../models/chatModel.js"
+import roomModel from "../models/roomModel.js"
 
 export async function sendMsg(req,res){
     try{

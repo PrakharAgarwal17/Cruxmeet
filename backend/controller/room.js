@@ -225,7 +225,7 @@ export async function getRoom(req,res) {
             return res.status(404).json({message:"Room Not Found"})
         }
 
-        return res.status(200).json({roomData:roomData})
+        return res.status(200).json({roomData:roomData,currentUser:userId})
 
     }catch(err){
         console.log(err)

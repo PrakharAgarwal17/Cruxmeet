@@ -1,6 +1,6 @@
 import express from "express"
-import isloggedIn from "../middleware/isloggedIn"
-import { sendMsg,getMsg,deleteMsgs } from "../controller/chat"
+import isloggedIn from "../middleware/isloggedIn.js"
+import { sendMsg,getMsg,deleteMsgs } from "../controller/chat.js"
 
 const router=express.Router()
 
