@@ -10,6 +10,8 @@ import profile from "./routes/profileRoutes.js"
 import room from "./routes/roomRoutes.js"
 import cors from "cors"
 import chat from "./routes/chatRoute.js"
+import http from "http"
+import { Server } from "socket.io";
 
 dotenv.config();
 const app=express()
@@ -20,6 +22,15 @@ app.use(cors({
    methods:['GET','POST'],
    credentials:true
 }))
+
+export const server=http.createServer()
+
+export const io=new Server(server,{
+  cors:{
+    origin:process.env.FRONTEND_URL,
+    credentials:true,
+  }
+})
 
 app.use(
   session({
@@ -45,6 +56,6 @@ app.use('/api/profile',profile)
 app.use('/api/room',room)
 app.use('/api/chat',chat)
 
-app.listen(3000,()=>{
+server.listen(3000,()=>{
     console.log("Server is working");
 })

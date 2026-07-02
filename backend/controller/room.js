@@ -244,6 +244,7 @@ export async function getRoomName(req,res){
 
         const roomCode=req.params.roomCode
 
+
         if(!roomCode){
             return res.status(404).json({message:"Room not found"})
         }
