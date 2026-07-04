@@ -23,7 +23,7 @@ app.use(cors({
    credentials:true
 }))
 
-export const server=http.createServer()
+export const server=http.createServer(app)
 
 export const io=new Server(server,{
   cors:{

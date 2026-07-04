@@ -1,4 +1,5 @@
 import roomModel from "../models/roomModel.js"
+import profileModel from "../models/profileModel.js"
 
 export async function createRoom(req, res) {
     try {
@@ -225,7 +226,19 @@ export async function getRoom(req,res) {
             return res.status(404).json({message:"Room Not Found"})
         }
 
-        return res.status(200).json({roomData:roomData,currentUser:userId})
+        const allUsers=[...roomData.members,...roomData.requestJoin]
+
+        const profileData=await profileModel.find({
+            userId:{
+                $in:allUsers
+            }
+        }).select("userId firstName lastName image")
+
+        if(!profileData){
+            return res.status(404).json({message:"Profile Not Found"})
+        }
+
+        return res.status(200).json({roomData:roomData,currentUser:userId,profileData:profileData})
 
     }catch(err){
         console.log(err)
