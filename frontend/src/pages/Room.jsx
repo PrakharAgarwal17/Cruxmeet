@@ -9,7 +9,6 @@ function Room() {
     members: [],
     joinRequests: []
   })
-  const [currentUser, setcurrentUser] = useState('')
   const [profile, setProfiles] = useState([])
   const [status, setStatus] = useState('')
   const { roomCode } = useParams()
@@ -42,8 +41,22 @@ function Room() {
             isYou:profile.userId===You,
             isOwner:profile.userId===rooms.userId
         }})
-          setroomData(rooms)
-          setcurrentUser(You)
+        
+        const members=rooms.members.map((memberId)=>{
+           return updatedProfiles.find((profile)=>profile.userId===memberId)
+        })
+
+        const joinRequests=rooms.requestJoin.map((requestId)=>{
+          return updatedProfiles.find((profile)=>profile.userId===requestId)
+        })
+
+        const updatedRoom={
+          ...rooms,
+          members,
+          joinRequests
+        }
+        
+          setroomData(updatedRoom)
           setProfiles(updatedProfiles)
         }
       } catch (err) {
@@ -53,10 +66,21 @@ function Room() {
     getRoomData()
   }, [])
 
-  useEffect(()=>{
-      console.log(profile)
-  },[profile])
+  const handleAcceptReq=async()=>{
+       try{
+           await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/acceptJoin/${roomCode}`)
+       }catch(err){
+        addNotification(err.response.data.message, err.response.status, "singleTime")
+       }
+  }
 
+  const handleRejectReq=async()=>{
+    try{
+        await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/rejectJoin/${roomCode}`)
+    }catch(err){
+      addNotification(err.response.data.message, err.response.status, "singleTime")
+    }
+  }
   useEffect(() => {
     setTimeout(() => {
       removeNotification("singleTime")
@@ -139,7 +163,7 @@ function Room() {
           <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center border-2 border-[#0E0F11]">2</span>
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center border-2 border-[#0E0F11]">{roomData.joinRequests.length}</span>
         </label>
 
       </div>
@@ -212,7 +236,7 @@ function Room() {
             </label>
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-1">
-            {profile.map((data, idx) => {
+            {roomData.members.map((data, idx) => {
               return <>
               <div className="flex items-center justify-between py-2" key={idx}>
                 <div className="flex items-center gap-3">
@@ -255,27 +279,25 @@ function Room() {
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-1">
 
-            <div className="flex items-center justify-between py-2">
+            {roomData.joinRequests.map((data,idx)=>{
+              return  <div className="flex items-center justify-between py-2" key={idx}>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 font-semibold">V</div>
-                <p className="text-sm text-zinc-200">Priya Verma</p>
+                <div className="w-10 h-10 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center">
+                  <img src={data.image} alt="" className="w-full h-full object-cover"/>
+                </div>
+                <div className="flex gap-1">
+                    <p className="text-sm text-zinc-300">{data.firstName}</p>
+                    <p className="text-sm text-zinc-300">{data.lastName}</p>
+                  </div>
               </div>
               <div className="flex items-center gap-1.5">
-                <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 px-2.5 py-1.5 rounded-lg transition-colors">Accept</button>
-                <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 py-1.5 rounded-lg transition-colors">Decline</button>
+                <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 hover:cursor-pointer px-2.5 py-1.5 rounded-lg transition-colors"
+                 onClick={handleAcceptReq}>Accept</button>
+                <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 hover:cursor-pointer py-1.5 rounded-lg transition-colors"
+                onClick={handleRejectReq}>Decline</button>
               </div>
             </div>
-
-            <div className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 font-semibold">K</div>
-                <p className="text-sm text-zinc-200">Karan Mehta</p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 px-2.5 py-1.5 rounded-lg transition-colors">Accept</button>
-                <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 py-1.5 rounded-lg transition-colors">Decline</button>
-              </div>
-            </div>
+            })} 
 
           </div>
         </div>

@@ -87,6 +87,38 @@ export async function joinRoom(req, res) {
     }
 }
 
+export async function leaveWaitingRoom(req,res){
+    try{
+        const userId = req.userId
+
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized user" })
+        }
+
+        const roomCode = req.params?.code
+
+        if (!roomCode) {
+            return res.status(404).json({ message: "Room not found" })
+        }
+
+        const updateRoom = await roomModel.findOneAndUpdate({ code: roomCode }, {
+            $pull: {
+                requestJoin: userId
+            }
+        }, { new: true })
+
+        if (!updateRoom) {
+            return res.status(400).json({ message: "Unable to leave room" })
+        }
+
+        return res.status(200).json({ message: "Left Waiting Room Successfully" })
+
+    }catch(err){
+       console.log(err)
+       return res.status(500).json({ message: "Something went wrong" }) 
+    }
+}
+
 export async function leaveRoom(req, res) {
     try {
         const userId = req.userId

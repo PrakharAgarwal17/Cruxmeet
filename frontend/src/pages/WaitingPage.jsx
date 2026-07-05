@@ -14,7 +14,7 @@ function WaitingRoom() {
 
     const handleLeave=async ()=>{
         try{
-            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/rejectJoin/${roomCode}`,{},{
+            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/leaveWaitingRoom/${roomCode}`,{},{
                 withCredentials:true
             })
             navigate('/home')
