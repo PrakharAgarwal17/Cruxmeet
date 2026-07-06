@@ -189,9 +189,15 @@ export async function acceptJoin(req,res){
 
         const roomCode=req.params.roomCode
 
+        const {enteredUser}=req.body
+
+        if(!enteredUser){
+            return res.status(401).json({ message: "Cant find user" })
+        }
+
         const enterUser=await roomModel.findOneAndUpdate({code:roomCode},{
             $pull:{
-                requestJoin:userId
+                requestJoin:enteredUser
             },
             $addToSet:{
                 members:enteredUser

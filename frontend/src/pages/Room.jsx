@@ -3,6 +3,7 @@ import { useState, useEffect } from "react"
 import { useParams } from "react-router-dom"
 import Notification from "../components/Notification"
 import { useNotification } from "../contexts/NotificationContext"
+import socket from "../api/websocket.js"
 
 function Room() {
   const [roomData, setroomData] = useState({
@@ -10,6 +11,7 @@ function Room() {
     joinRequests: []
   })
   const [profile, setProfiles] = useState([])
+  const [msg,setMsg]=useState({})
   const [status, setStatus] = useState('')
   const { roomCode } = useParams()
   const { addNotification, removeNotification } = useNotification()
@@ -66,10 +68,13 @@ function Room() {
     getRoomData()
   }, [])
 
-  const handleAcceptReq=async()=>{
+  const handleAcceptReq=async(enteredUser)=>{
        try{
-           await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/acceptJoin/${roomCode}`)
+           await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/acceptJoin/${roomCode}`,{enteredUser},{
+            withCredentials:true
+           })
        }catch(err){
+        console.log(err.response.data.message)
         addNotification(err.response.data.message, err.response.status, "singleTime")
        }
   }
@@ -81,6 +86,23 @@ function Room() {
       addNotification(err.response.data.message, err.response.status, "singleTime")
     }
   }
+
+
+  useEffect(()=>{
+        socket.connect()
+        socket.emit("joinRoom",{
+            roomCode:roomCode
+        })
+
+        socket.on("userJoined",(data)=>{
+          const userData=profile.find((element)=>element.userId===data.userId)
+          
+          addNotification(`${userData.userName} joined the room`,200,"singleTime")
+          setStatus(200)
+        })
+
+  },[])
+
   useEffect(() => {
     setTimeout(() => {
       removeNotification("singleTime")
@@ -237,8 +259,8 @@ function Room() {
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-1">
             {roomData.members.map((data, idx) => {
-              return <>
-              <div className="flex items-center justify-between py-2" key={idx}>
+              return <div key={idx}>
+              <div className="flex items-center justify-between py-2">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center">
                     <img
@@ -260,7 +282,7 @@ function Room() {
                   </div>
                 <span className="text-xs text-emerald-400">● Online</span>
               </div>
-              </>
+              </div>
             })}
 
           </div>
@@ -292,7 +314,7 @@ function Room() {
               </div>
               <div className="flex items-center gap-1.5">
                 <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 hover:cursor-pointer px-2.5 py-1.5 rounded-lg transition-colors"
-                 onClick={handleAcceptReq}>Accept</button>
+                 onClick={()=>handleAcceptReq(data.userId)}>Accept</button>
                 <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 hover:cursor-pointer py-1.5 rounded-lg transition-colors"
                 onClick={handleRejectReq}>Decline</button>
               </div>

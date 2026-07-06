@@ -12,6 +12,8 @@ import cors from "cors"
 import chat from "./routes/chatRoute.js"
 import http from "http"
 import { Server } from "socket.io";
+import { socketHandler } from "./controller/socket.js";
+import jwt from "jsonwebtoken"
 
 dotenv.config();
 const app=express()
@@ -31,6 +33,16 @@ export const io=new Server(server,{
     credentials:true,
   }
 })
+
+io.use(async (socket,next)=>{
+  const cookies=socket.handshake.headers.cookie
+  const tokenExtracted=cookies.split(";").find(cookie=>cookie.startsWith("token="))?.split("=")[1]
+  const verifytoken=jwt.verify(tokenExtracted,process.env.JWT_PASS_KEY)
+  socket.user=verifytoken
+  next()
+})
+
+socketHandler(io)
 
 app.use(
   session({
