@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom"
 import { useNotification } from "../contexts/NotificationContext"
 import Notification from "../components/Notification"
 import { useNavigate } from "react-router-dom"
+import socket from "../api/websocket"
 
 function WaitingRoom() {
     const {roomCode}=useParams()
@@ -38,6 +39,12 @@ function WaitingRoom() {
         }
         getData()
 
+    },[])
+
+    useEffect(()=>{
+         socket.emit("join-request",{
+          roomCode:roomCode
+         })
     },[])
 
     useEffect(()=>{

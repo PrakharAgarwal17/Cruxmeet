@@ -101,6 +101,14 @@ function Room() {
           setStatus(200)
         })
 
+        socket.on("new-joinRequest",(data)=>{
+          const sentReq=data.userData
+          setroomData((prev=>({
+            ...prev,
+            joinRequests:[...prev.joinRequests,sentReq]
+          })))
+        })
+
   },[])
 
   useEffect(() => {
