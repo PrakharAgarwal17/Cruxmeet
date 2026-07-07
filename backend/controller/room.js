@@ -64,14 +64,14 @@ export async function joinRoom(req, res) {
                 $addToSet:{
                     members:userId
                 }
-            },{new:true})
+            },{returnDocument:"after"})
         }
         else{
              room = await roomModel.findOneAndUpdate({ code: roomCode }, {
                 $addToSet: {
                     requestJoin: userId
                 }
-            }, { new: true }
+            }, { returnDocument:"after" }
         )
     }
 
@@ -90,27 +90,28 @@ export async function joinRoom(req, res) {
 export async function leaveWaitingRoom(req,res){
     try{
         const userId = req.userId
-
+        
         if (!userId) {
             return res.status(401).json({ message: "Unauthorized user" })
         }
-
-        const roomCode = req.params?.code
-
+        
+        const roomCode = req.params?.roomCode
+        
         if (!roomCode) {
             return res.status(404).json({ message: "Room not found" })
         }
 
+        
         const updateRoom = await roomModel.findOneAndUpdate({ code: roomCode }, {
             $pull: {
                 requestJoin: userId
             }
-        }, { new: true })
-
+        }, { returnDocument:"after" })
+        
         if (!updateRoom) {
             return res.status(400).json({ message: "Unable to leave room" })
         }
-
+        
         return res.status(200).json({ message: "Left Waiting Room Successfully" })
 
     }catch(err){
@@ -137,7 +138,7 @@ export async function leaveRoom(req, res) {
             $pull: {
                 members: userId
             }
-        }, { new: true })
+        }, { returnDocument:"after" })
 
         if (!updateRoom) {
             return res.status(400).json({ message: "Unable to leave room" })
@@ -202,7 +203,7 @@ export async function acceptJoin(req,res){
             $addToSet:{
                 members:enteredUser
             }
-        },{new:true})
+        },{returnDocument:"after"})
 
         if(!enterUser){
              return res.status(402).json({message:"Cant join this user"})
@@ -226,11 +227,17 @@ export async function rejectJoin(req,res){
 
         const roomCode=req.params.roomCode
 
+        const enteredUser=req.body
+
+        if(!enteredUser){
+            return res.status(404).json({message:"Cant find User"})
+        }
+
         const rejectUser=await roomModel.findOneAndUpdate({code:roomCode},{
             $pull:{
-                requestJoin:userId
+                requestJoin:enteredUser
             }
-        },{new:true})
+        },{returnDocument:"after"})
 
         if(!rejectUser){
              return res.status(402).json({message:"Cant reject this user"})

@@ -35,13 +35,22 @@ export const io=new Server(server,{
 })
 
 io.use(async (socket,next)=>{
-  const cookies=socket.handshake.headers.cookie
+  try{
+    const cookies=socket.handshake.headers.cookie
+    if (!cookies) {
+      return next(new Error("No cookies found"));
+    }
   const tokenExtracted=cookies.split(";").find(cookie=>cookie.startsWith("token="))?.split("=")[1]
-  const verifytoken=jwt.verify(tokenExtracted,process.env.JWT_PASS_KEY)
-  socket.user=verifytoken
-  next()
+  if (!tokenExtracted) {
+      return next(new Error("No token found"));
+    }
+    const verifytoken=jwt.verify(tokenExtracted,process.env.JWT_PASS_KEY)
+    socket.user=verifytoken
+    next()
+  }catch (err) {
+    next(new Error("Authentication failed"))
+}
 })
-
 socketHandler(io)
 
 app.use(

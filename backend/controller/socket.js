@@ -24,11 +24,21 @@ export const socketHandler=(io)=>{
                 const roomOwner=await roomModel.findOne({code:roomCode}).select("userId")
                 if(!roomOwner) return
                 if(roomOwner.userId){
-                    const profileData=await profileModel.findOne({userId:socket.user.id}).select("firstName lastName image")
+                    const profileData=await profileModel.findOne({userId:socket.user.id}).select("userId firstName lastName image")
                     io.to(`user:${roomOwner.userId}`).emit("new-joinRequest",{                       
                         userData:profileData
                     })
                 }
+            })
+            socket.on("join-accepted",(data)=>{
+                io.to(`user:${data.userId}`).emit("req-Accepted",{
+                    roomCode:data.roomCode
+                })
+            })
+            socket.on("join-rejected",(data)=>{
+                io.to(`user:${data.userId}`).emit("req-Rejected",{
+                    roomCode:data.roomCode
+                })
             })
         })
 

@@ -15,10 +15,15 @@ function WaitingRoom() {
 
     const handleLeave=async ()=>{
         try{
-            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/leaveWaitingRoom/${roomCode}`,{},{
+            const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/leaveWaitingRoom/${roomCode}`,{},{
                 withCredentials:true
             })
-            navigate('/home')
+            addNotification("Moving to Home Page",response.status,"singleTime")
+            if(response.status===200){
+              setTimeout(()=>{
+                   navigate("/home")
+              },4000)
+            }
         }catch(err){
             setStatus(err?.response?.status)
             addNotification('Cant find room Data',err?.response?.status,"singleTime")
@@ -42,15 +47,33 @@ function WaitingRoom() {
     },[])
 
     useEffect(()=>{
+         socket.connect()
          socket.emit("join-request",{
           roomCode:roomCode
+         })
+
+         socket.on("req-Accepted",(data)=>{
+          addNotification("Join Request Accepted Moving...",200,"singleTime")
+          setStatus(200)
+          setTimeout(()=>{
+              navigate(`/room/${data.roomCode}`)
+          },4000)
+         })
+
+         socket.on("req-Rejected",(data)=>{
+          addNotification("Join request Rejected Moving to home...",400,"singleTime")
+          setStatus(400)
+          setTimeout(()=>{
+              navigate(`/home`)
+          },4000)
          })
     },[])
 
     useEffect(()=>{
-        setTimeout(()=>{
+        const timer=setTimeout(()=>{
              removeNotification("singleTime")
         },4000)
+        return clearTimeout(timer)
     },[status])
   return (
     <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center px-4 py-12">

@@ -73,15 +73,37 @@ function Room() {
            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/acceptJoin/${roomCode}`,{enteredUser},{
             withCredentials:true
            })
+           setroomData((prev)=>({
+            ...prev,
+            joinRequests:prev.joinRequests.filter((req)=>req.userId!==enteredUser)
+          }))
+
+          socket.emit("join-accepted",{
+            userId:enteredUser,
+            roomCode:roomCode
+          })
+
        }catch(err){
         console.log(err.response.data.message)
         addNotification(err.response.data.message, err.response.status, "singleTime")
        }
   }
 
-  const handleRejectReq=async()=>{
+  const handleRejectReq=async(enteredUser)=>{
     try{
-        await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/rejectJoin/${roomCode}`)
+        await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/rejectJoin/${roomCode}`,{enteredUser},{
+          withCredentials:true
+        })
+
+        setroomData((prev)=>({
+            ...prev,
+            joinRequests:prev.joinRequests.filter((req)=>req.userId!==enteredUser)
+          }))
+
+          socket.emit("join-rejected",{
+            userId:enteredUser
+          })
+        
     }catch(err){
       addNotification(err.response.data.message, err.response.status, "singleTime")
     }
@@ -107,6 +129,8 @@ function Room() {
             ...prev,
             joinRequests:[...prev.joinRequests,sentReq]
           })))
+          addNotification(`${sentReq.firstName} ${sentReq.lastName} sent request to join`,200,"singleTime")
+          setStatus(200)
         })
 
   },[])
@@ -324,7 +348,7 @@ function Room() {
                 <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 hover:cursor-pointer px-2.5 py-1.5 rounded-lg transition-colors"
                  onClick={()=>handleAcceptReq(data.userId)}>Accept</button>
                 <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 hover:cursor-pointer py-1.5 rounded-lg transition-colors"
-                onClick={handleRejectReq}>Decline</button>
+                onClick={()=>handleRejectReq(data.userId)}>Decline</button>
               </div>
             </div>
             })} 

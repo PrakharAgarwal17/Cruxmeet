@@ -6,7 +6,7 @@ const router=express.Router()
 
 router.post("/createRoom",isloggedIn,createRoom)
 router.post("/joinRoom/:roomCode",isloggedIn,joinRoom)
-router.post("/leaveWaitingRoom:roomCode",isloggedIn,leaveWaitingRoom)
+router.post("/leaveWaitingRoom/:roomCode",isloggedIn,leaveWaitingRoom)
 router.post("/leaveRoom/:roomCode",isloggedIn,leaveRoom)
 router.post("/removeRoom/:roomCode",isloggedIn,removeRoom)
 router.post("/acceptJoin/:roomCode",isloggedIn,acceptJoin)
