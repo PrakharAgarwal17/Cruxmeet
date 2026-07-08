@@ -18,8 +18,9 @@ function WaitingRoom() {
             const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/leaveWaitingRoom/${roomCode}`,{},{
                 withCredentials:true
             })
-            addNotification("Moving to Home Page",response.status,"singleTime")
             if(response.status===200){
+              addNotification("Moving to Home Page",response.status,"singleTime")
+              setStatus(response.status)
               setTimeout(()=>{
                    navigate("/home")
               },4000)
@@ -52,21 +53,30 @@ function WaitingRoom() {
           roomCode:roomCode
          })
 
-         socket.on("req-Accepted",(data)=>{
+         const handleAccept=(data)=>{
           addNotification("Join Request Accepted Moving...",200,"singleTime")
           setStatus(200)
           setTimeout(()=>{
               navigate(`/room/${data.roomCode}`)
           },4000)
-         })
+         }
 
-         socket.on("req-Rejected",(data)=>{
-          addNotification("Join request Rejected Moving to home...",400,"singleTime")
+         socket.on("req-Accepted",handleAccept)
+
+         const handleReject=(data)=>{
+          addNotification("Join request Rejected, Moving to home...",400,"singleTime")
           setStatus(400)
           setTimeout(()=>{
               navigate(`/home`)
           },4000)
-         })
+         }
+
+         socket.on("req-Rejected",handleReject)
+
+         return ()=>{
+          socket.off("req-Accepted",handleAccept)
+          socket.off("req-Rejected",handleReject)
+         }
     },[])
 
     useEffect(()=>{

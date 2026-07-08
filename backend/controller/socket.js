@@ -40,6 +40,14 @@ export const socketHandler=(io)=>{
                     roomCode:data.roomCode
                 })
             })
+            socket.on("sent-msg",(data)=>{
+                const msg=data.message
+                socket.to(data.roomCode).emit("recieve-msg",{
+                    userId:data.userId,
+                    roomCode:data.roomCode,
+                    msg:msg
+                })
+            })
         })
 
     }catch(err){

@@ -11,7 +11,8 @@ function Room() {
     joinRequests: []
   })
   const [profile, setProfiles] = useState([])
-  const [msg,setMsg]=useState({})
+  const [msg, setMsg] = useState("")
+  const [allMessage,setallMessages]=useState([])
   const [status, setStatus] = useState('')
   const { roomCode } = useParams()
   const { addNotification, removeNotification } = useNotification()
@@ -31,35 +32,53 @@ function Room() {
           withCredentials: true
         })
 
-        if (response.status === 200) {
+        const chat=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/chat/getMsg/${roomCode}`,{
+          withCredentials:true
+        })
+
+        if (response.status === 200 ) {
           setStatus(200)
           addNotification("Successfully Joined room", 200, "singleTime")
-          const rooms=response.data?.roomData || []
-          const You=response.data?.currentUser
-          const profiles=response.data.profileData
-          const updatedProfiles=profiles.map((profile)=>{
+          const rooms = response.data?.roomData || []
+          const You = response.data?.currentUser
+          const profiles = response.data.profileData
+          const updatedProfiles = profiles.map((profile) => {
             return {
-            ...profile,
-            isYou:profile.userId===You,
-            isOwner:profile.userId===rooms.userId
-        }})
-        
-        const members=rooms.members.map((memberId)=>{
-           return updatedProfiles.find((profile)=>profile.userId===memberId)
-        })
+              ...profile,
+              isYou: profile.userId === You,
+              isOwner: profile.userId === rooms.userId
+            }
+          })
+          
+          const members = rooms.members.map((memberId) => {
+            return updatedProfiles.find((profile) => profile.userId === memberId)
+          })
 
-        const joinRequests=rooms.requestJoin.map((requestId)=>{
-          return updatedProfiles.find((profile)=>profile.userId===requestId)
-        })
+          const joinRequests = rooms.requestJoin.map((requestId) => {
+            return updatedProfiles.find((profile) => profile.userId === requestId)
+          })
 
-        const updatedRoom={
-          ...rooms,
-          members,
-          joinRequests
-        }
-        
+          const updatedRoom = {
+            ...rooms,
+            members,
+            joinRequests
+          }
+
           setroomData(updatedRoom)
           setProfiles(updatedProfiles)
+          if(chat.status===200){
+            const updatedChat=chat.data.chatData.map((message)=>{
+              const data=updatedProfiles.find((profile)=>profile.userId===message.userId)
+              return{
+                msg:message?.message,
+                userId:message?.userId,
+                userName:`${data?.firstName} ${data?.lastName}`,
+                isYou:data?.isYou,
+                image:data?.image
+              }
+            })
+            setallMessages(updatedChat)
+          }
         }
       } catch (err) {
         addNotification(err.response.data.message, err.response.status, "singleTime")
@@ -68,72 +87,131 @@ function Room() {
     getRoomData()
   }, [])
 
-  const handleAcceptReq=async(enteredUser)=>{
-       try{
-           await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/acceptJoin/${roomCode}`,{enteredUser},{
-            withCredentials:true
-           })
-           setroomData((prev)=>({
-            ...prev,
-            joinRequests:prev.joinRequests.filter((req)=>req.userId!==enteredUser)
-          }))
-
-          socket.emit("join-accepted",{
-            userId:enteredUser,
-            roomCode:roomCode
-          })
-
-       }catch(err){
-        console.log(err.response.data.message)
-        addNotification(err.response.data.message, err.response.status, "singleTime")
-       }
-  }
-
-  const handleRejectReq=async(enteredUser)=>{
-    try{
-        await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/rejectJoin/${roomCode}`,{enteredUser},{
-          withCredentials:true
-        })
-
-        setroomData((prev)=>({
-            ...prev,
-            joinRequests:prev.joinRequests.filter((req)=>req.userId!==enteredUser)
-          }))
-
-          socket.emit("join-rejected",{
-            userId:enteredUser
-          })
-        
-    }catch(err){
+  const handleAcceptReq = async (enteredUser) => {
+    try {
+      await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/acceptJoin/${roomCode}`, { enteredUser }, {
+        withCredentials: true
+      })
+      setroomData((prev) => ({
+        ...prev,
+        joinRequests: prev.joinRequests.filter((req) => req.userId !== enteredUser)
+      }))
+      
+      socket.emit("join-accepted", {
+        userId: enteredUser,
+        roomCode: roomCode
+      })
+      
+    } catch (err) {
+      console.log(err.response.data.message)
       addNotification(err.response.data.message, err.response.status, "singleTime")
     }
   }
+  
+  const handleRejectReq = async (enteredUser) => {
+    try {
+      await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/rejectJoin/${roomCode}`, { enteredUser }, {
+        withCredentials: true
+      })
+      
+      setroomData((prev) => ({
+        ...prev,
+        joinRequests: prev.joinRequests.filter((req) => req.userId !== enteredUser)
+      }))
 
+      socket.emit("join-rejected", {
+        userId: enteredUser
+      })
+      
+    } catch (err) {
+      addNotification(err.response.data.message, err.response.status, "singleTime")
+    }
+  }
+  
+  
+  useEffect(() => {
+    socket.connect()
+    socket.emit("joinRoom", {
+      roomCode: roomCode
+    })
 
-  useEffect(()=>{
-        socket.connect()
-        socket.emit("joinRoom",{
-            roomCode:roomCode
+    const handleUserJoined= (data) => {
+      const userData = profile.find((element) => element.userId === data.userId)
+      if(!userData) return
+      addNotification(`${userData.firstName} ${userData.lastName} joined the room`, 200, "singleTime")
+      setStatus(200)
+    }
+
+    socket.on("userJoined",handleUserJoined)
+
+    const handleNewJoinReq=(data) => {
+      const sentReq = data.userData
+      setroomData((prev => ({
+        ...prev,
+        joinRequests: [...prev.joinRequests, sentReq]
+      })))
+      addNotification(`${sentReq.firstName} ${sentReq.lastName} sent request to join`, 200, "singleTime")
+      setStatus(200)
+    }
+
+    socket.on("new-joinRequest",handleNewJoinReq )
+
+    const handleRecieveMsg=(data)=>{
+      const UserProfile=profile.find((profiles)=>profiles.userId===data.userId)
+      console.log(UserProfile)
+      if(!UserProfile){
+        addNotification("Didnt found Profile",404,"singleTime")
+        setStatus(404)
+        return
+      }
+      setallMessages((prev)=>[...prev,{
+        msg:data.msg,
+        image:UserProfile.image,
+        userId:data.userId,
+        userName:`${UserProfile.firstName} ${UserProfile.lastName}`,
+      }])
+    }
+
+    socket.on("recieve-msg",handleRecieveMsg)
+
+    return ()=>{
+      socket.off("userJoined",handleUserJoined)
+      socket.off("new-joinRequest",handleNewJoinReq)
+      socket.off("recieve-msg",handleRecieveMsg)
+    }
+
+  }, [profile])
+
+  async function sendMsg(e){
+      try{
+        e.preventDefault() 
+        console.log(allMessage)
+        const user=profile.find((profiles)=>profiles.isYou===true)
+        setallMessages((prev)=>[...prev,{
+          msg:msg,
+          userId:user.userId,
+          image:user.image,
+          userName:`${user.firstName} ${user.lastName}`,
+          isYou:user.isYou
+        }])
+
+        socket.emit("sent-msg",{
+          message:msg,
+          userId:user.userId,
+          roomCode:roomCode,
         })
 
-        socket.on("userJoined",(data)=>{
-          const userData=profile.find((element)=>element.userId===data.userId)
-          
-          addNotification(`${userData.userName} joined the room`,200,"singleTime")
-          setStatus(200)
-        })
+        setMsg('')
 
-        socket.on("new-joinRequest",(data)=>{
-          const sentReq=data.userData
-          setroomData((prev=>({
-            ...prev,
-            joinRequests:[...prev.joinRequests,sentReq]
-          })))
-          addNotification(`${sentReq.firstName} ${sentReq.lastName} sent request to join`,200,"singleTime")
-          setStatus(200)
+        await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/chat/sendMsg/${roomCode}`,{
+            message:msg
+        },{
+          withCredentials:true
         })
-
-  },[])
+      }catch(err){
+        addNotification(err.response.data.message, err.response.status, "singleTime")
+      }
+  }
 
   useEffect(() => {
     setTimeout(() => {
@@ -185,7 +263,7 @@ function Room() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
           </span>
-          <p className="text-sm font-medium text-white">Frontend Developer Interview</p>
+          <p className="text-sm font-medium text-white">{roomData.roomName}</p>
         </div>
 
         <div className="flex items-center gap-2 bg-black/40 backdrop-blur-xl border border-white/10 rounded-full px-3 py-1.5">
@@ -259,23 +337,61 @@ function Room() {
             </label>
           </div>
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
-            <div className="flex flex-col">
-              <p className="text-xs text-zinc-500 mb-1">Rahul Sharma · 2:14 PM</p>
-              <p className="text-sm text-zinc-200 bg-white/[0.06] rounded-lg px-3 py-2 max-w-[85%]">Hi, thanks htmlFor having me!</p>
-            </div>
-            <div className="flex flex-col items-end">
-              <p className="text-xs text-zinc-500 mb-1">You · 2:15 PM</p>
-              <p className="text-sm text-zinc-100 bg-indigo-500/20 rounded-lg px-3 py-2 max-w-[85%]">Of course, let's get started.</p>
-            </div>
+          {allMessage.map((data, idx) => {
+  return (
+    <div key={idx} className={`flex mb-4 ${data.isYou ? "justify-end" : "justify-start"}`}>
+      <div className="max-w-[75%]">
+
+        <div className={`flex items-center gap-2 mb-1 ${data.isYou ? "justify-end" : "justify-start"}`}>
+          {!data.isYou && (
+            <img src={data.image} alt="" className="w-6 h-6 rounded-full object-cover"/>
+          )}
+
+          <p className="text-xs text-zinc-400">
+            {data.isYou ? "You" : data.userName}
+          </p>
+
+          {data.isYou && (
+            <img src={data.image} alt="" className="w-6 h-6 rounded-full object-cover"
+            />
+          )}
+        </div>
+
+        <div
+          className={`px-3 py-2 rounded-2xl break-words ${
+            data.isYou
+              ? "bg-indigo-500 text-white rounded-br-sm"
+              : "bg-zinc-800 text-zinc-100 rounded-bl-sm"
+          }`}
+        >
+          {data.msg}
+        </div>
+      </div>
+    </div>
+  );
+})}
           </div>
+          <form onSubmit={(e)=>sendMsg(e)}>
           <div className="px-3 py-3 border-t border-white/10 flex items-center gap-2 shrink-0">
-            <input type="text" placeholder="Type a message" className="flex-1 bg-white/[0.05] border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all" />
+            <input type="text" value={msg} onChange={(e)=>setMsg(e.target.value)} placeholder="Type a message" className="flex-1 bg-white/[0.05] border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all" />
             <button className="w-9 h-9 rounded-lg bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center transition-colors shrink-0">
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-4 h-4 text-white"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+                >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3 12h15m0 0l-6-6m6 6l-6 6"
+                />
               </svg>
             </button>
           </div>
+          </form>
         </div>
       </div>
 
@@ -292,28 +408,28 @@ function Room() {
           <div className="flex-1 overflow-y-auto p-4 space-y-1">
             {roomData.members.map((data, idx) => {
               return <div key={idx}>
-              <div className="flex items-center justify-between py-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center">
-                    <img
-                      src={data.image}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
+                <div className="flex items-center justify-between py-2">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center">
+                      <img
+                        src={data.image}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex flex-col">
+                      <div className="flex gap-1">
+                        <p className="text-sm text-zinc-300">{data.firstName}</p>
+                        <p className="text-sm text-zinc-300">{data.lastName}</p>
+                        {data.isYou && <p className="text-sm text-blue-600">(You)</p>}
+                      </div>
+                      <div>
+                        {data.isOwner && <p className="text-[12px] text-amber-300">Host</p>}
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex flex-col">
-                  <div className="flex gap-1">
-                    <p className="text-sm text-zinc-300">{data.firstName}</p>
-                    <p className="text-sm text-zinc-300">{data.lastName}</p>
-                  {data.isYou && <p className="text-sm text-blue-600">(You)</p>}
-                  </div>
-                <div>
-                  {data.isOwner && <p className="text-[12px] text-amber-300">Host</p>}
+                  <span className="text-xs text-emerald-400">● Online</span>
                 </div>
-                </div>
-                  </div>
-                <span className="text-xs text-emerald-400">● Online</span>
-              </div>
               </div>
             })}
 
@@ -333,25 +449,25 @@ function Room() {
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-1">
 
-            {roomData.joinRequests.map((data,idx)=>{
-              return  <div className="flex items-center justify-between py-2" key={idx}>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center">
-                  <img src={data.image} alt="" className="w-full h-full object-cover"/>
-                </div>
-                <div className="flex gap-1">
+            {roomData.joinRequests.map((data, idx) => {
+              return <div className="flex items-center justify-between py-2" key={idx}>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full overflow-hidden bg-zinc-800 flex items-center justify-center">
+                    <img src={data.image} alt="" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="flex gap-1">
                     <p className="text-sm text-zinc-300">{data.firstName}</p>
                     <p className="text-sm text-zinc-300">{data.lastName}</p>
                   </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 hover:cursor-pointer px-2.5 py-1.5 rounded-lg transition-colors"
+                    onClick={() => handleAcceptReq(data.userId)}>Accept</button>
+                  <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 hover:cursor-pointer py-1.5 rounded-lg transition-colors"
+                    onClick={() => handleRejectReq(data.userId)}>Decline</button>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                <button className="text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 hover:cursor-pointer px-2.5 py-1.5 rounded-lg transition-colors"
-                 onClick={()=>handleAcceptReq(data.userId)}>Accept</button>
-                <button className="text-xs font-medium bg-white/[0.06] text-zinc-400 hover:bg-white/10 px-2.5 hover:cursor-pointer py-1.5 rounded-lg transition-colors"
-                onClick={()=>handleRejectReq(data.userId)}>Decline</button>
-              </div>
-            </div>
-            })} 
+            })}
 
           </div>
         </div>

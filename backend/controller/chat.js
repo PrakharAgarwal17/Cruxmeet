@@ -14,10 +14,10 @@ export async function sendMsg(req,res){
             return res.status(404).json({message:"Cant find room"})
         }
 
-        const message=req.body || " "
+        const {message}=req.body || {}
 
-        if(typeof(message)!=="string"){
-            return res.status(402).json({message:"Find a type error here"})
+        if (!message || typeof message !== "string" || !message.trim()) {
+             return res.status(400).json({message: "Message is required"});
         }
 
         const roomId=await roomModel.findOne({code:roomCode}).select("_id")
@@ -27,7 +27,9 @@ export async function sendMsg(req,res){
         }
 
         const data=await chatModel.create({
-            userId,roomId,message
+            userId:userId,
+            roomId:roomId,
+            message:message
         })
 
         if(!data){
@@ -61,13 +63,13 @@ export async function getMsg(req,res){
             return res.status(404).json({message:"Cant find room"})
         }
 
-        const getAllMsg=await chatModel.findOne({roomId})
+        const getAllMsg=await chatModel.find({roomId})
 
          if(!getAllMsg){
             return res.status(402).json({message:"Chat wasnt stored"})
         }
 
-        return res.status(200).json({roomData:getAllMsg})
+        return res.status(200).json({chatData:getAllMsg})
 
     }catch(err){
       console.log(err)
