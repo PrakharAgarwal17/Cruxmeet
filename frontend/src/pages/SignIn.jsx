@@ -93,7 +93,7 @@ function SignIn() {
         
         <input
           type="email"
-          placeholder="Email Address"H
+          placeholder="Email Address"
           value={email}
           onChange={(e)=>setEmail(e.target.value)}
           className="w-full px-4 py-3 rounded-xl bg-white/20 text-white placeholder-gray-300 outline-none border border-white/20 focus:border-blue-400"

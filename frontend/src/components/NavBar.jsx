@@ -19,24 +19,24 @@ function NavBar() {
                     <div className="flex gap-12">
                         {(isauth) ? (<>
                             <Link
-                                to="#"
+                                to="/createRoom"
                                 className="text-white/80 hover:text-white transition-colors text-[18px] font-medium"
                             >
-                                Features
+                                Home
                             </Link>
 
                             <Link
-                                to="#"
+                                to="/joinRoom"
                                 className="text-white/80 hover:text-white transition-colors text-[18px] font-medium"
                             >
-                                Pricing
+                                Join Room
                             </Link>
 
                             <Link
-                                to="#"
+                                to="/logout"
                                 className="text-white/80 hover:text-white transition-colors text-[18px] font-medium"
                             >
-                                About
+                                LogOut
                             </Link></>)
                             : (<>
                                 <Link
