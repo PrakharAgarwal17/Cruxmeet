@@ -3,7 +3,7 @@ import { useState, useEffect } from "react"
 import { useParams } from "react-router-dom"
 import Notification from "../components/Notification"
 import { useNotification } from "../contexts/NotificationContext"
-import socket from "../api/websocket.js"
+import socket from "../services/websocket.js"
 
 function Room() {
   const [roomData, setroomData] = useState({

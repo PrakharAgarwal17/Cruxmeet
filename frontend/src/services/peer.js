@@ -1,0 +1,33 @@
+class PeerService{
+    constructor(){
+        this.peers=new Map()
+    }
+
+    createPeer(socketId){
+            const peer=new RTCPeerConnection({
+                iceServers:[{
+                    urls:[
+                        "stun:stun.l.google.com:19302",
+                        "stun:global.stun.twilio.com:3478"
+                    ]
+                }]
+            })
+            this.peers.set(socketId,peer)
+            return peer
+    }
+
+    async getOffer(socketId){
+        const peer=this.peers.get(socketId)
+        if(!peer){
+            return 
+        }
+        else{
+            const offer=await peer.createOffer()
+            await peer.setLocalDescription(new RTCSessionDescription(offer))
+            return offer
+        }
+    }
+
+}
+
+export default new PeerService()

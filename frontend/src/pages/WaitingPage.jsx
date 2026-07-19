@@ -4,7 +4,7 @@ import { useParams } from "react-router-dom"
 import { useNotification } from "../contexts/NotificationContext"
 import Notification from "../components/Notification"
 import { useNavigate } from "react-router-dom"
-import socket from "../api/websocket"
+import socket from "../services/websocket.js"
 
 function WaitingRoom() {
     const {roomCode}=useParams()
