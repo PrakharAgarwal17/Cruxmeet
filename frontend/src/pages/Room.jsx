@@ -4,6 +4,8 @@ import { useParams } from "react-router-dom"
 import Notification from "../components/Notification"
 import { useNotification } from "../contexts/NotificationContext"
 import socket from "../services/websocket.js"
+import { useRTC } from "../contexts/WebRTCContext.jsx"
+import peer from "../services/peer.js"
 
 function Room() {
   const [roomData, setroomData] = useState({
@@ -16,6 +18,7 @@ function Room() {
   const [status, setStatus] = useState('')
   const { roomCode } = useParams()
   const { addNotification, removeNotification } = useNotification()
+  const {localStream,participants,isSharing,isCalling,userMedia,addParticipants,updateParticipants}=useRTC()
 
   const handleCopy = () => {
     try {
@@ -142,7 +145,25 @@ function Room() {
       setStatus(200)
     }
 
-    socket.on("userJoined",handleUserJoined)
+    socket.on("userJoined",async data=>{
+      handleUserJoined(data);
+      addParticipants(data.socketId)
+      await peer.createPeer(data.socketId)
+      const offer=await peer.getOffer(data.socketId)
+      socket.emit("user-call",{
+        to:data.socketId,
+        offer
+      })
+    })
+
+    socket.on("incoming-call",async (data)=>{
+        addParticipants(data.from)
+        const ans=await peer.getAnswer(data.from,data.offer)
+        socket.emit("call-accepted",{
+          to:data.from,
+          ans
+        })
+    })
 
     const handleNewJoinReq=(data) => {
       const sentReq = data.userData

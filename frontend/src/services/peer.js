@@ -28,6 +28,25 @@ class PeerService{
         }
     }
 
+    async getAnswer(socketId,offer){
+        const peer=this.peers.get(socketId)
+        if(!peer){
+            return
+        }
+        else{
+            await peer.setRemoteDescription(new RTCSessionDescription(offer))
+            const ans=await peer.createAnswer()
+            await peer.setLocalDescription(new RTCSessionDescription(ans))
+            return ans
+        }
+    }
+
+    async setRemoteDescription(socketId,ans){
+        const peer=this.peers.get(socketId)
+        if(!peer) return
+        await peer.setRemoteDescription(new RTCSessionDescription(ans))
+    }
+
 }
 
 export default new PeerService()
