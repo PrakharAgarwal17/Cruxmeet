@@ -165,6 +165,11 @@ function Room() {
         })
     })
 
+    socket.on("call-accepted",async (data)=>{
+        peer.setRemoteDescription(data.from,data.ans)
+        peer.sendStream(data.from,localStream)
+    })
+
     const handleNewJoinReq=(data) => {
       const sentReq = data.userData
       setroomData((prev => ({

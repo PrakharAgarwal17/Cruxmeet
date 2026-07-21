@@ -25,9 +25,18 @@ export const socketHandler=(io)=>{
                 io.to(data.to).emit("incoming-call",{
                     from:socket.id,
                     offer:data.offer,
-                    to:data.to
+                    to:data.to 
                 })
             })
+
+            socket.on("call-accepted",(data)=>{
+                    io.to(data.to).emit("call-accepted",{
+                        ans:data.ans,
+                        from:socket.id
+                        
+                    })
+            })
+
             socket.on("join-request",async (data)=>{
                 const roomCode=data.roomCode
                 const roomOwner=await roomModel.findOne({code:roomCode}).select("userId")

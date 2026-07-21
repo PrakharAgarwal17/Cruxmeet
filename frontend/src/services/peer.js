@@ -47,6 +47,14 @@ class PeerService{
         await peer.setRemoteDescription(new RTCSessionDescription(ans))
     }
 
+    async sendStream(socketId,localStream){ 
+        const peer=this.peers.get(socketId)
+        if(!peer) return
+        for(const track of localStream.getTracks()){
+            peer.addTrack(track,localStream)
+        }
+    }
+
 }
 
 export default new PeerService()
