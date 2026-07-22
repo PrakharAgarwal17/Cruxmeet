@@ -55,6 +55,13 @@ class PeerService{
         }
     }
 
+    async negotiationNeeded(socketId){
+        const peer=this.peers.get(socketId)
+        if(!peer) return
+        const offer=await this.getOffer(socketId)
+        return {offer,socketId}
+    }
+
 }
 
 export default new PeerService()

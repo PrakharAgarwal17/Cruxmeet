@@ -40,7 +40,7 @@ io.use(async (socket,next)=>{
     if (!cookies) {
       return next(new Error("No cookies found"));
     }
-  const tokenExtracted=cookies.split(";").find(cookie=>cookie.startsWith("token="))?.split("=")[1]
+  const tokenExtracted=cookies.split(";").find(cookie=>cookie.trim().startsWith("token="))?.split("=")[1]
   if (!tokenExtracted) {
       return next(new Error("No token found"));
     }

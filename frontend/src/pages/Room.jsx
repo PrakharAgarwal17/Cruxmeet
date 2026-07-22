@@ -158,6 +158,7 @@ function Room() {
 
     socket.on("incoming-call",async (data)=>{
         addParticipants(data.from)
+        await peer.createPeer(data.from)
         const ans=await peer.getAnswer(data.from,data.offer)
         socket.emit("call-accepted",{
           to:data.from,
@@ -166,8 +167,8 @@ function Room() {
     })
 
     socket.on("call-accepted",async (data)=>{
-        peer.setRemoteDescription(data.from,data.ans)
-        peer.sendStream(data.from,localStream)
+        await peer.setRemoteDescription(data.from,data.ans)
+        await peer.sendStream(data.from,localStream)
     })
 
     const handleNewJoinReq=(data) => {
@@ -184,7 +185,6 @@ function Room() {
 
     const handleRecieveMsg=(data)=>{
       const UserProfile=profile.find((profiles)=>profiles.userId===data.userId)
-      console.log(UserProfile)
       if(!UserProfile){
         addNotification("Didnt found Profile",404,"singleTime")
         setStatus(404)
@@ -201,6 +201,7 @@ function Room() {
     socket.on("recieve-msg",handleRecieveMsg)
 
     return ()=>{
+      socket.off("incoming-call")
       socket.off("userJoined",handleUserJoined)
       socket.off("new-joinRequest",handleNewJoinReq)
       socket.off("recieve-msg",handleRecieveMsg)

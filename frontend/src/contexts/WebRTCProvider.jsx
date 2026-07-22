@@ -2,7 +2,7 @@ import { WebRTCContext } from "./WebRTCContext";
 import socket from "../services/websocket";
 import { useEffect, useState } from "react";
 
-export default function WebRTCProvider(children){
+export default function WebRTCProvider({children}){
     const [localStream,setLocalStream]=useState(null)
     const [participants,setParticipants]=useState([])
     const [isSharing,setisSharing]=useState(false)
@@ -30,7 +30,7 @@ export default function WebRTCProvider(children){
         setParticipants(prev=>prev.map(user=>user.socketId===socketId?{...user,stream}:user))
     }
 
-    return <WebRTCContext.Provider value={localStream,participants,isSharing,isCalling,userMedia,addParticipants,updateParticipants}>
+    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,isCalling,userMedia,addParticipants,updateParticipants}}>
         {children}
-        </WebRTCContext.Provider>
+        </WebRTCContext.Provider>)
 }
