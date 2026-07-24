@@ -23,6 +23,7 @@ export const socketHandler=(io)=>{
             
             socket.on("user-call",(data)=>{
                 io.to(data.to).emit("incoming-call",{
+                    userId:socket.user.id,
                     from:socket.id,
                     offer:data.offer,
                     to:data.to 
@@ -65,6 +66,25 @@ export const socketHandler=(io)=>{
                     roomCode:data.roomCode,
                     msg:msg
                 })
+            })
+            socket.on("peer-negotiation-needed",(data)=>{
+                io.to(data.to).emit("peer-negotiation-needed",{
+                    offer:data.offer,
+                    from:socket.id
+                })
+            })
+            socket.on("peer-negotiation-done",(data)=>{
+                io.to(data.to).emit("peer-negotiation-done",{
+                    ans:data.ans,
+                    from:socket.id
+                })
+            })
+            socket.on("ice-candidate",(data)=>{
+                io.to(data.to).emit("ice-candidate", {
+                    from: socket.id,
+                    candidate: data.candidate
+                });
+
             })
         })
 

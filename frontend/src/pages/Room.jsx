@@ -6,6 +6,7 @@ import { useNotification } from "../contexts/NotificationContext"
 import socket from "../services/websocket.js"
 import { useRTC } from "../contexts/WebRTCContext.jsx"
 import peer from "../services/peer.js"
+import VideoCard from "../components/VideoCard.jsx"
 
 function Room() {
   const [roomData, setroomData] = useState({
@@ -147,8 +148,18 @@ function Room() {
 
     socket.on("userJoined",async data=>{
       handleUserJoined(data);
-      addParticipants(data.socketId)
-      await peer.createPeer(data.socketId)
+      addParticipants(data.socketId,data.userId)
+      if (!peer.peers.has(data.socketId)) {
+          await peer.createPeer(data.socketId,(remoteStream) => {
+              updateParticipants(data.socketId, remoteStream);
+          });
+      }
+
+      let stream = localStream;
+      if (!stream) {
+          stream = await userMedia();
+      }
+      await peer.sendStream(data.socketId,stream)
       const offer=await peer.getOffer(data.socketId)
       socket.emit("user-call",{
         to:data.socketId,
@@ -157,8 +168,18 @@ function Room() {
     })
 
     socket.on("incoming-call",async (data)=>{
-        addParticipants(data.from)
-        await peer.createPeer(data.from)
+        addParticipants(data.from,data.userId)
+        if (!peer.peers.has(data.from)) {
+          await peer.createPeer(data.from,(remoteStream) => {
+              updateParticipants(data.from, remoteStream);
+          });
+      }
+
+        let stream = localStream;
+        if (!stream) {
+            stream = await userMedia();
+        }
+        await peer.sendStream(data.from,stream)
         const ans=await peer.getAnswer(data.from,data.offer)
         socket.emit("call-accepted",{
           to:data.from,
@@ -168,7 +189,21 @@ function Room() {
 
     socket.on("call-accepted",async (data)=>{
         await peer.setRemoteDescription(data.from,data.ans)
-        await peer.sendStream(data.from,localStream)
+    })
+
+    socket.on("peer-negotiation-needed",async(data)=>{
+      const ans=await peer.getAnswer(data.from,data.offer)
+      socket.emit("peer-negotiation-done",{
+        ans,to:data.from
+      })
+    })
+
+    socket.on("peer-negotiation-done",async(data)=>{
+      await peer.setRemoteDescription(data.from,data.ans)
+    })
+
+    socket.on("ice-candidate",async (data)=>{
+          await peer.addIceCandidate(data.from,data.candidate)
     })
 
     const handleNewJoinReq=(data) => {
@@ -202,6 +237,10 @@ function Room() {
 
     return ()=>{
       socket.off("incoming-call")
+      socket.off("peer-negotiation-needed")
+      socket.off("peer-negotiation-done")
+      socket.off("ice-candidate");
+      socket.off("call-accepted")
       socket.off("userJoined",handleUserJoined)
       socket.off("new-joinRequest",handleNewJoinReq)
       socket.off("recieve-msg",handleRecieveMsg)
@@ -246,6 +285,7 @@ function Room() {
     }, 4000)
   }, [status])
 
+
   return (
     <div className="h-screen w-full bg-[#0E0F11] relative overflow-hidden">
 
@@ -254,36 +294,41 @@ function Room() {
       <input type="radio" name="panel" id="panel-members" className="hidden peer/members" />
       <input type="radio" name="panel" id="panel-requests" className="hidden peer/requests" />
 
-      <div className="absolute inset-0 grid grid-cols-2 gap-3 p-4 pt-16 pb-24">
-        {status && <Notification></Notification>}
 
-        <div className="relative bg-[#161719] border border-white/[0.06] rounded-2xl flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 opacity-40" style={{ background: "radial-gradient(120% 90% at 50% 20%, rgba(99,102,241,0.10), transparent 60%)", }}></div>
-          <div className="relative w-16 h-16 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-          </div>
-          <div className="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm text-zinc-200 text-xs px-2.5 py-1 rounded-full">You (Host)</div>
-          <div className="absolute top-3 right-3 w-6 h-6 rounded-full bg-rose-500/90 flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z" />
-            </svg>
-          </div>
-        </div>
+      <div
+    className="absolute inset-0 p-4 pt-16 pb-24 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 auto-rows-fr">
 
-        <div className="relative bg-[#161719] border border-white/[0.06] rounded-2xl flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 opacity-40" style={{ background: "radial-gradient(120% 90% at 50% 20%, rgba(99,102,241,0.10), transparent 60%)" }}></div>
-          <div className="relative w-16 h-16 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-          </div>
-          <div className="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm text-zinc-200 text-xs px-2.5 py-1 rounded-full">Rahul Sharma</div>
-        </div>
+    {status && <Notification />}
 
-      </div>
+    {localStream && (
+        <VideoCard
+            stream={localStream}
+            name="You"
+            isYou={true}
+        />
+    )}
 
+    {participants.map((participant) => {
+
+        const user = profile.find(
+            p => p.userId === participant.userId
+        );
+
+        return (
+            <VideoCard
+                key={participant.socketId}
+                stream={participant.stream}
+                name={
+                    user
+                        ? `${user.firstName} ${user.lastName}`
+                        : "Connecting..."
+                }
+                isYou={false}
+            />
+        );
+    })}
+
+</div>
       <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-5 py-4">
         <div className="flex items-center gap-3 bg-black/40 backdrop-blur-xl border border-white/10 rounded-full pl-3 pr-4 py-1.5">
           <span className="relative flex h-2 w-2">

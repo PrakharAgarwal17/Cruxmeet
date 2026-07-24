@@ -9,21 +9,28 @@ export default function WebRTCProvider({children}){
     const [isCalling,setisCalling]=useState(false)
 
     const userMedia=async ()=>{
+        console.log("here")
         const stream=await navigator.mediaDevices.getUserMedia({
             video:true,
             audio:true
         })
         setLocalStream(stream)
+        return stream
     }
 
-    const addParticipants=(socketId)=>{
-        setParticipants(prev=>[...prev,{socketId,
-            stream:null,
-            video:true,
-            audio:true,
-            isSharing:false
-        }
-        ])
+    const addParticipants=(socketId,userId)=>{
+        setParticipants(prev=>{
+        if(prev.some(p=>p.socketId===socketId))
+            return prev;
+
+            return [...prev,{socketId,
+                userId,
+                stream:null,
+                video:true,
+                audio:true,
+                isSharing:false
+            }];
+        })
     }
 
     const updateParticipants=(socketId,stream)=>{

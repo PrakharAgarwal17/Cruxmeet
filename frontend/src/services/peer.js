@@ -1,9 +1,10 @@
+import socket from "./websocket"
 class PeerService{
     constructor(){
         this.peers=new Map()
     }
 
-    createPeer(socketId){
+    createPeer(socketId,onTrack){
             const peer=new RTCPeerConnection({
                 iceServers:[{
                     urls:[
@@ -12,6 +13,27 @@ class PeerService{
                     ]
                 }]
             })
+            peer.addEventListener('negotiationneeded',()=>{
+                this.negotiationNeeded(socketId)
+            })
+
+            peer.addEventListener('icecandidate',(event)=>{
+                if(event.candidate){
+                    socket.emit('ice-candidate',{
+                        to:socketId,
+                        candidate:event.candidate
+                    })
+                }
+            })
+
+            peer.ontrack = (event) => {
+                const remoteStream = event.streams[0];
+
+                if (onTrack) {
+                    onTrack(remoteStream);
+                }
+            };
+
             this.peers.set(socketId,peer)
             return peer
     }
@@ -50,8 +72,16 @@ class PeerService{
     async sendStream(socketId,localStream){ 
         const peer=this.peers.get(socketId)
         if(!peer) return
-        for(const track of localStream.getTracks()){
-            peer.addTrack(track,localStream)
+        const senders = peer.getSenders();
+
+        for(const track of localStream.getTracks()) {
+            const alreadyAdded = senders.find(
+            sender => sender.track?.id === track.id
+        );
+
+        if(!alreadyAdded) {
+            peer.addTrack(track, localStream);
+        }
         }
     }
 
@@ -59,7 +89,15 @@ class PeerService{
         const peer=this.peers.get(socketId)
         if(!peer) return
         const offer=await this.getOffer(socketId)
-        return {offer,socketId}
+        socket.emit('peer-negotiation-needed',{
+            offer,
+            to:socketId})
+    }
+
+    async addIceCandidate(socketId,candidate){
+        const peer=this.peers.get(socketId)
+        if(!peer) return
+        await peer.addIceCandidate(new RTCIceCandidate(candidate))
     }
 
 }
