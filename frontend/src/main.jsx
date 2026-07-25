@@ -5,8 +5,10 @@ import PopUpProvider from './contexts/PopUpProvider.jsx'
 import App from './App.jsx'
 import AuthProvider from './contexts/AuthProvider.jsx'
 import WebRTCProvider from './contexts/WebRTCProvider.jsx'
+import { BrowserRouter } from 'react-router-dom'
 
 createRoot(document.getElementById('root')).render(
+    <BrowserRouter>
     <AuthProvider>
         <WebRTCProvider>
     <NotificationProvider>
@@ -16,4 +18,5 @@ createRoot(document.getElementById('root')).render(
     </NotificationProvider>
         </WebRTCProvider>
     </AuthProvider>
+    </BrowserRouter>
 )

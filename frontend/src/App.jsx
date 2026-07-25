@@ -10,13 +10,26 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx"
 import Room from "./pages/Room.jsx"
 import NotFound from "./pages/NotFound.jsx"
 import WaitingRoom from "./pages/WaitingPage.jsx"
-import { BrowserRouter as Router,Routes,Route } from "react-router-dom"
+import {Routes,Route, useNavigate } from "react-router-dom"
+import Rejoin from "./pages/Rejoin.jsx"
+import { useEffect } from "react"
 
 function App() {
 
+  const navigate=useNavigate()
+  useEffect(()=>{
+      const navigation=performance.getEntriesByType("navigation")[0]
+      const roomCode=sessionStorage.getItem("rejoin")
+      if(navigation.type==="reload" && roomCode){
+        sessionStorage.removeItem("rejoin")
+        navigate(`/rejoin/${roomCode}`,{
+          replace:true
+        })
+      }
+  },[])
+
   return (
     <>
-    <Router>
       <Routes>
        <Route path="/" element={<Landing></Landing>}></Route>
        <Route path="/signin" element={<SignIn></SignIn>}></Route>
@@ -28,11 +41,11 @@ function App() {
        <Route path="/createRoom" element={<CreateRoom></CreateRoom>}></Route>
        <Route path="/joinRoom" element={<JoinRoom></JoinRoom>}></Route>
        <Route path="/room/:roomCode" element={<Room></Room>}></Route>
+       <Route path="/rejoin/:roomCode" element={<Rejoin></Rejoin>}></Route>
        <Route path="/waiting/:roomCode" element={<WaitingRoom></WaitingRoom>}></Route>
        </Route>
        <Route path="*" element={<NotFound></NotFound>}></Route>
       </Routes>
-    </Router>
     </>
   )
 }

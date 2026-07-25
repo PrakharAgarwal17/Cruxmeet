@@ -13,13 +13,16 @@ function Room() {
     members: [],
     joinRequests: []
   })
+  const [MicOn,setMicOn]=useState(false)
+  const [VideoOn,setVideoOn]=useState(false)
+  const [SharingOn,setSharingOn]=useState(false)
   const [profile, setProfiles] = useState([])
   const [msg, setMsg] = useState("")
   const [allMessage,setallMessages]=useState([])
   const [status, setStatus] = useState('')
   const { roomCode } = useParams()
   const { addNotification, removeNotification } = useNotification()
-  const {localStream,participants,isSharing,isCalling,userMedia,addParticipants,updateParticipants}=useRTC()
+  const {localStream,participants,userMedia,addParticipants,updateParticipants,removeParticipants}=useRTC()
 
   const handleCopy = () => {
     try {
@@ -28,6 +31,17 @@ function Room() {
       console.log(err)
     }
   }
+
+  useEffect(()=>{
+    const handleRejoin=()=>{
+      sessionStorage.setItem("rejoin",roomCode)
+    }
+    window.addEventListener("beforeunload",handleRejoin)
+
+    return () => {
+       window.removeEventListener("beforeunload", handleRejoin);
+      };
+  },[])
 
   useEffect(() => {
     const getRoomData = async () => {
@@ -373,26 +387,27 @@ function Room() {
       </div>
 
       <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-3 py-5">
-        <button className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl hover:bg-black/55 border border-white/10 flex items-center justify-center transition-colors">
+        <button className={`w-11 h-11 rounded-full hover:cursor-pointer backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${MicOn?"bg-black/40":"bg-red-500/90"}`} onClick={()=>setMicOn(prev=>!prev)}>
           <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
           </svg>
         </button>
-        <button className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl hover:bg-black/55 border border-white/10 flex items-center justify-center transition-colors">
+        <button className={`w-11 h-11 rounded-full hover:cursor-pointer bg-black/40 backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${VideoOn?"bg-black/40":"bg-red-500/90"}`} onClick={()=>setVideoOn(prev=>!prev)}>
           <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
         </button>
-        <button className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl hover:bg-black/55 border border-white/10 flex items-center justify-center transition-colors">
+        <button className={`w-11 h-11 rounded-full hover:cursor-pointer bg-black/40 backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${SharingOn?"bg-black/40":"bg-red-500/90"}`}  onClick={()=>setSharingOn(prev=>!prev)}>
           <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 17V7m0 10l-4-4m4 4l4-4m4-6v10m0-10l4 4m-4-4l-4 4" />
           </svg>
         </button>
-        <button className="bg-rose-500 hover:bg-rose-400 transition-colors text-white text-sm font-medium px-6 py-2.5 rounded-full ml-2 flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 5.25L20.25 18.75M6.5 8.5c1-1.5 2.8-2.5 5.5-2.5s4.5 1 5.5 2.5m-9 4c.7-.8 1.9-1.3 3.5-1.3s2.8.5 3.5 1.3m-5.7 3.8a2 2 0 002.4 0" />
-          </svg>
-          End meeting
+        <button className="group relative bg-rose-500/90 hover:bg-rose-500 active:scale-[0.97] transition-all duration-200 text-white text-sm font-medium px-6 py-2.5 rounded-full ml-2 flex items-center gap-2 shadow-lg shadow-rose-500/25 hover:shadow-rose-500/40 border border-rose-400/30">
+        <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent rounded-full"></span>
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 5.25L20.25 18.75M6.5 8.5c1-1.5 2.8-2.5 5.5-2.5s4.5 1 5.5 2.5m-9 4c.7-.8 1.9-1.3 3.5-1.3s2.8.5 3.5 1.3m-5.7 3.8a2 2 0 002.4 0" />
+        </svg>
+        End meeting
         </button>
       </div>
 

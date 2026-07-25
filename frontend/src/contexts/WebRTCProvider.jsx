@@ -33,11 +33,17 @@ export default function WebRTCProvider({children}){
         })
     }
 
+    const removeParticipants=(socketId)=>{
+        setParticipants(prev=>
+            prev.filter((data)=>data.socketId!=socketId)
+        )
+    }
+
     const updateParticipants=(socketId,stream)=>{
         setParticipants(prev=>prev.map(user=>user.socketId===socketId?{...user,stream}:user))
     }
 
-    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,isCalling,userMedia,addParticipants,updateParticipants}}>
+    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,isCalling,userMedia,addParticipants,removeParticipants,updateParticipants}}>
         {children}
         </WebRTCContext.Provider>)
 }
