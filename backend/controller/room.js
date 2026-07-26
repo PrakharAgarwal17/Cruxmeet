@@ -128,7 +128,7 @@ export async function leaveRoom(req, res) {
             return res.status(401).json({ message: "Unauthorized user" })
         }
 
-        const roomCode = req.params?.code
+        const roomCode = req.params?.roomCode
 
         if (!roomCode) {
             return res.status(404).json({ message: "Room not found" })

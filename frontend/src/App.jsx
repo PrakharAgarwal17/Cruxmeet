@@ -10,6 +10,7 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx"
 import Room from "./pages/Room.jsx"
 import NotFound from "./pages/NotFound.jsx"
 import WaitingRoom from "./pages/WaitingPage.jsx"
+import Summary from "./pages/Summary.jsx"
 import {Routes,Route, useNavigate } from "react-router-dom"
 import Rejoin from "./pages/Rejoin.jsx"
 import { useEffect } from "react"
@@ -43,6 +44,7 @@ function App() {
        <Route path="/room/:roomCode" element={<Room></Room>}></Route>
        <Route path="/rejoin/:roomCode" element={<Rejoin></Rejoin>}></Route>
        <Route path="/waiting/:roomCode" element={<WaitingRoom></WaitingRoom>}></Route>
+       <Route path="/summary/:roomCode" element={<Summary></Summary>}></Route>
        </Route>
        <Route path="*" element={<NotFound></NotFound>}></Route>
       </Routes>

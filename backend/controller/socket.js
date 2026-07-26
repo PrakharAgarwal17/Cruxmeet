@@ -18,7 +18,6 @@ export const socketHandler=(io)=>{
                     roomCode:roomCode,
                     socketId:socket.id
                 })
-
             })
             
             socket.on("user-call",(data)=>{

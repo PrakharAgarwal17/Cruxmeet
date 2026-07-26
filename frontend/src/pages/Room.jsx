@@ -1,6 +1,6 @@
 import axios from "axios"
 import { useState, useEffect } from "react"
-import { useParams } from "react-router-dom"
+import { useParams,useNavigate } from "react-router-dom"
 import Notification from "../components/Notification"
 import { useNotification } from "../contexts/NotificationContext"
 import socket from "../services/websocket.js"
@@ -23,6 +23,7 @@ function Room() {
   const { roomCode } = useParams()
   const { addNotification, removeNotification } = useNotification()
   const {localStream,participants,userMedia,addParticipants,updateParticipants,removeParticipants}=useRTC()
+  const navigate=useNavigate()
 
   const handleCopy = () => {
     try {
@@ -142,6 +143,21 @@ function Room() {
       })
       
     } catch (err) {
+      addNotification(err.response.data.message, err.response.status, "singleTime")
+    }
+  }
+
+  const handleLeave=async ()=>{
+    try{
+      const leaveRoom=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/leaveRoom/${roomCode}`,{},{
+        withCredentials:true
+      })
+
+      if(leaveRoom.status===200){
+          navigate(`/summary/${roomCode}`,{replace:true,state:true})
+      }
+    }
+    catch(err){
       addNotification(err.response.data.message, err.response.status, "singleTime")
     }
   }
@@ -265,7 +281,6 @@ function Room() {
   async function sendMsg(e){
       try{
         e.preventDefault() 
-        console.log(allMessage)
         const user=profile.find((profiles)=>profiles.isYou===true)
         setallMessages((prev)=>[...prev,{
           msg:msg,
@@ -322,21 +337,25 @@ function Room() {
         />
     )}
 
-    {participants.map((participant) => {
+    {roomData.members.map((members) => {
+
+      const rtc=participants.find(
+        participant=>participant.userId===members.userId
+      )
 
         const user = profile.find(
-            p => p.userId === participant.userId
+            p => p.userId === members.userId
         );
 
         return (
-            <VideoCard
-                key={participant.socketId}
-                stream={participant.stream}
+            <VideoCard key={members.userId}
+                stream={rtc?.stream}
                 name={
                     user
                         ? `${user.firstName} ${user.lastName}`
                         : "Connecting..."
                 }
+                profilePhoto={user.image}
                 isYou={false}
             />
         );
@@ -402,7 +421,8 @@ function Room() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 17V7m0 10l-4-4m4 4l4-4m4-6v10m0-10l4 4m-4-4l-4 4" />
           </svg>
         </button>
-        <button className="group relative bg-rose-500/90 hover:bg-rose-500 active:scale-[0.97] transition-all duration-200 text-white text-sm font-medium px-6 py-2.5 rounded-full ml-2 flex items-center gap-2 shadow-lg shadow-rose-500/25 hover:shadow-rose-500/40 border border-rose-400/30">
+        <button className="group relative bg-rose-500/90 hover:bg-rose-500 active:scale-[0.97] transition-all duration-200 text-white text-sm font-medium px-6 py-2.5 rounded-full ml-2 flex items-center gap-2 shadow-lg shadow-rose-500/25 hover:shadow-rose-500/40 border border-rose-400/30"
+            onClick={()=>handleLeave()}>
         <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent rounded-full"></span>
         <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 5.25L20.25 18.75M6.5 8.5c1-1.5 2.8-2.5 5.5-2.5s4.5 1 5.5 2.5m-9 4c.7-.8 1.9-1.3 3.5-1.3s2.8.5 3.5 1.3m-5.7 3.8a2 2 0 002.4 0" />
