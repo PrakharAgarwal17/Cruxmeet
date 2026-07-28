@@ -2,6 +2,7 @@ import socket from "./websocket"
 class PeerService{
     constructor(){
         this.peers=new Map()
+        this.pendingCandidate=new Map()
     }
 
     createPeer(socketId,onTrack){
@@ -13,7 +14,12 @@ class PeerService{
                     ]
                 }]
             })
+
+            peer.firstNegotiation=true
             peer.addEventListener('negotiationneeded',()=>{
+                if(peer.firstNegotiation){
+                    return
+                }
                 this.negotiationNeeded(socketId)
             })
 
@@ -35,6 +41,7 @@ class PeerService{
             };
 
             this.peers.set(socketId,peer)
+            this.pendingCandidate.set(socketId,[])
             return peer
     }
 
@@ -46,6 +53,7 @@ class PeerService{
         else{
             const offer=await peer.createOffer()
             await peer.setLocalDescription(new RTCSessionDescription(offer))
+            peer.firstNegotiation=false
             return offer
         }
     }
@@ -56,9 +64,25 @@ class PeerService{
             return
         }
         else{
+            if (peer.signalingState !== "stable" && peer.signalingState !== "have-remote-offer") {
+                console.warn("getAnswer skipped, state:", peer.signalingState)
+            return
+        }
+
+        await peer.setRemoteDescription(new RTCSessionDescription(offer))
             await peer.setRemoteDescription(new RTCSessionDescription(offer))
+            const pending = this.pendingCandidate.get(socketId) || []
+            for (const candidate of pending) {
+                try {
+                    await peer.addIceCandidate(new RTCIceCandidate(candidate))
+                } catch (err) {
+                    console.warn("queued candidate failed", err)
+                }
+            }
+            this.pendingCandidate.set(socketId, [])
             const ans=await peer.createAnswer()
             await peer.setLocalDescription(new RTCSessionDescription(ans))
+            peer.firstNegotiation=false
             return ans
         }
     }
@@ -67,11 +91,22 @@ class PeerService{
         const peer=this.peers.get(socketId)
         if(!peer) return
         await peer.setRemoteDescription(new RTCSessionDescription(ans))
+
+        const pending= this.pendingCandidate.get(socketId)||[]
+        for(const candidate of pending){
+            try{
+                await peer.addIceCandidate(new RTCIceCandidate(candidate))
+            }catch(err){
+                console.warn("queued candidate failed", err)
+            }
+        }
+        this.pendingCandidate.set(socketId,[])
     }
 
     async sendStream(socketId,localStream){ 
         const peer=this.peers.get(socketId)
         if(!peer) return
+        console.log("Called stream localStream-> ",localStream,"socketid-> ",socketId)
         const senders = peer.getSenders();
 
         for(const track of localStream.getTracks()) {
@@ -97,7 +132,17 @@ class PeerService{
     async addIceCandidate(socketId,candidate){
         const peer=this.peers.get(socketId)
         if(!peer) return
-        await peer.addIceCandidate(new RTCIceCandidate(candidate))
+        if(peer.remoteDescription){
+            try{
+                await peer.addIceCandidate(new RTCIceCandidate(candidate))
+            }catch (err) {
+                console.warn("addIceCandidate failed", err)
+            }
+        }else{
+            const pending=this.pendingCandidate.get(socketId)||[]
+            pending.push(candidate)
+            this.pendingCandidate.set(socketId,pending)
+        }
     }
 
 }

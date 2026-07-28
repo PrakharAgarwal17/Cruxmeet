@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-function VideoCard({ stream, name, isYou,profilePhoto }) {
+function VideoCard({ stream, name, isYou,profilePhoto,MicOn,VideoOn }) {
     const videoRef = useRef(null);
 
     useEffect(() => {
@@ -23,6 +23,11 @@ function VideoCard({ stream, name, isYou,profilePhoto }) {
             ) : (
                 <div className="w-full h-full flex items-center justify-center bg-zinc-900">
                     <img src={`${profilePhoto}`} className="h-20 w-20 object-cover rounded-4xl" alt="" />
+                    {MicOn?<div className="absolute right-3 bottom-3 w-5 h-5 bg-red-500 rounded-3xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 20 25" stroke="currentColor" strokeWidth="1.2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
+                        </svg>
+                    </div>:<div></div>}
                 </div>
             )}
 

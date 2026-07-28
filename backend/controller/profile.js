@@ -8,10 +8,15 @@ export async function createProfile(req, res) {
     if (!userId) {
       return res.status(401).json({ message: "User not found" });
     }
-    const { firstName, lastName, email, bio, contact } = req.body;
 
+    const { firstName, lastName, email, bio, contact } = req.body;
+    
     if (!firstName || !lastName || !email|| !bio || !contact) {
       return res.status(400).json({ message: "All fields must be filled" });
+    }
+    const profileExists=await profileModel.findOne({email})
+    if(profileExists){
+      return res.status(400).json({message:"Profile Exists"})
     }
     const result = await cloudinary.uploader.upload(
       `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`,

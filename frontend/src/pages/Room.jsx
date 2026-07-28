@@ -1,5 +1,5 @@
 import axios from "axios"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useParams,useNavigate } from "react-router-dom"
 import Notification from "../components/Notification"
 import { useNotification } from "../contexts/NotificationContext"
@@ -25,6 +25,8 @@ function Room() {
   const {localStream,participants,userMedia,addParticipants,updateParticipants,removeParticipants}=useRTC()
   const navigate=useNavigate()
 
+  const localStreamRef=useRef()
+
   const handleCopy = () => {
     try {
       navigator.clipboard.writeText(roomCode)
@@ -32,6 +34,17 @@ function Room() {
       console.log(err)
     }
   }
+
+  useEffect(()=>{
+      async function getuserMedia(){
+        await userMedia()
+      }
+      getuserMedia()
+  },[])
+
+  useEffect(()=>{
+      localStreamRef.current=localStream
+  },[localStream])
 
   useEffect(()=>{
     const handleRejoin=()=>{
@@ -178,6 +191,7 @@ function Room() {
 
     socket.on("userJoined",async data=>{
       handleUserJoined(data);
+      console.log("UserJoined")
       addParticipants(data.socketId,data.userId)
       if (!peer.peers.has(data.socketId)) {
           await peer.createPeer(data.socketId,(remoteStream) => {
@@ -185,7 +199,7 @@ function Room() {
           });
       }
 
-      let stream = localStream;
+      let stream = localStreamRef.current;
       if (!stream) {
           stream = await userMedia();
       }
@@ -199,13 +213,14 @@ function Room() {
 
     socket.on("incoming-call",async (data)=>{
         addParticipants(data.from,data.userId)
+        console.log('incoming')
         if (!peer.peers.has(data.from)) {
           await peer.createPeer(data.from,(remoteStream) => {
               updateParticipants(data.from, remoteStream);
           });
       }
 
-        let stream = localStream;
+        let stream = localStreamRef.current;
         if (!stream) {
             stream = await userMedia();
         }
@@ -271,12 +286,12 @@ function Room() {
       socket.off("peer-negotiation-done")
       socket.off("ice-candidate");
       socket.off("call-accepted")
-      socket.off("userJoined",handleUserJoined)
+      socket.off("userJoined")
       socket.off("new-joinRequest",handleNewJoinReq)
       socket.off("recieve-msg",handleRecieveMsg)
     }
 
-  }, [profile])
+  }, [roomCode])
 
   async function sendMsg(e){
       try{
@@ -357,6 +372,8 @@ function Room() {
                 }
                 profilePhoto={user.image}
                 isYou={false}
+                Mic={MicOn}
+                Video={VideoOn}
             />
         );
     })}
