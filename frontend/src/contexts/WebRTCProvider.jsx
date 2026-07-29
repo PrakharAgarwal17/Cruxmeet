@@ -39,11 +39,19 @@ export default function WebRTCProvider({children}){
         )
     }
 
+    const updateParticipantsMedia=(socketId,media)=>{
+        setParticipants(prev=>prev.map(p=>p.socketId===socketId?{...p,...media}:p))
+    }
+
+    const updateYourMedia=(userId,media)=>{
+        setParticipants(prev=>prev.map(p=>p.userId===userId?{...p,...media}:p))
+    }
+
     const updateParticipants=(socketId,stream)=>{
         setParticipants(prev=>prev.map(user=>user.socketId===socketId?{...user,stream}:user))
     }
 
-    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,isCalling,userMedia,addParticipants,removeParticipants,updateParticipants}}>
+    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,isCalling,userMedia,addParticipants,removeParticipants,updateParticipants,updateYourMedia,updateParticipantsMedia}}>
         {children}
         </WebRTCContext.Provider>)
 }

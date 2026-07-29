@@ -17,12 +17,13 @@ function Room() {
   const [VideoOn,setVideoOn]=useState(false)
   const [SharingOn,setSharingOn]=useState(false)
   const [profile, setProfiles] = useState([])
+  const [myUserId,setmyUserId]=useState(null)
   const [msg, setMsg] = useState("")
   const [allMessage,setallMessages]=useState([])
   const [status, setStatus] = useState('')
   const { roomCode } = useParams()
   const { addNotification, removeNotification } = useNotification()
-  const {localStream,participants,userMedia,addParticipants,updateParticipants,removeParticipants}=useRTC()
+  const {localStream,participants,userMedia,addParticipants,updateParticipants,removeParticipants,updateYourMedia,updateParticipantsMedia}=useRTC()
   const navigate=useNavigate()
 
   const localStreamRef=useRef()
@@ -37,7 +38,11 @@ function Room() {
 
   useEffect(()=>{
       async function getuserMedia(){
-        await userMedia()
+        try{
+          await userMedia()
+        }catch(err){
+          console.warn("Camera not available",err.message)
+        }
       }
       getuserMedia()
   },[])
@@ -95,7 +100,7 @@ function Room() {
             members,
             joinRequests
           }
-
+          setmyUserId(You)
           setroomData(updatedRoom)
           setProfiles(updatedProfiles)
           if(chat.status===200){
@@ -221,10 +226,16 @@ function Room() {
       }
 
         let stream = localStreamRef.current;
-        if (!stream) {
-            stream = await userMedia();
+        try {
+          if (!stream) {
+             stream = await userMedia()
+          }
+          if (stream) {
+            await peer.sendStream(data.from, stream)
+          }
+        } catch (err) {
+            console.warn("Local media failed, continuing without camera:", err.message)
         }
-        await peer.sendStream(data.from,stream)
         const ans=await peer.getAnswer(data.from,data.offer)
         socket.emit("call-accepted",{
           to:data.from,
@@ -249,6 +260,18 @@ function Room() {
 
     socket.on("ice-candidate",async (data)=>{
           await peer.addIceCandidate(data.from,data.candidate)
+    })
+
+    socket.on("mic-media-change",(data)=>{
+      updateParticipantsMedia(data.socketId,{
+        audio:data.enabled
+      })
+    })
+
+    socket.on("video-media-change",(data)=>{
+      updateParticipantsMedia(data.socketId,{
+        video:data.enabled
+      })
     })
 
     const handleNewJoinReq=(data) => {
@@ -286,6 +309,8 @@ function Room() {
       socket.off("peer-negotiation-done")
       socket.off("ice-candidate");
       socket.off("call-accepted")
+      socket.off("mic-media-change")
+      socket.off("video-media-change")
       socket.off("userJoined")
       socket.off("new-joinRequest",handleNewJoinReq)
       socket.off("recieve-msg",handleRecieveMsg)
@@ -323,11 +348,118 @@ function Room() {
       }
   }
 
+  const requestMic=async ()=>{
+    try{
+      if(navigator.permissions){
+        const status=await navigator.permissions.query({name:"microphone"})
+        if(status.state==="denied"){
+          addNotification("Mic Blocked",404,"singleTime")
+          return null;
+        }
+        const stream=await userMedia()
+        return stream
+      }
+
+    }catch(err){
+      console.log(err)
+      return null
+    }
+  }
+
+
+  const handleMic=async ()=>{
+    try{
+      if(!localStream){
+        const stream=await requestMic()
+        if(!stream) return stream
+        for(const [socketId] of peer.peers){
+          await peer.sendStream(socketId,stream)
+        }
+        setMicOn(true)
+        socket.emit("mic-media-change", { enabled: true })
+        return
+      }
+      const track=localStream.getAudioTracks()[0]
+      if (!track) return
+      track.enabled=!track.enabled
+      setMicOn(track.enabled)
+      updateYourMedia(myUserId,{
+        audio:track.enabled
+      })
+      socket.emit("mic-media-change",{
+        enabled:track.enabled
+      })
+    }catch(err){
+      console.log(err)
+      addNotification("Error in Opening Mic",404,"singleTime")
+    }
+  }
+
+  const requestVideo=async ()=>{
+    try{
+      if(navigator.permissions){
+        const status=await navigator.permissions.query({name:"camera"})
+        if(status.state==="denied"){
+          addNotification("Video Blocked",404,"singleTime")
+          return null;
+        }
+        const stream=await userMedia()
+        return stream
+      }
+    }catch(err){
+      console.log(err)
+      return null
+    }
+  }
+
+  const handleVideo=async()=>{
+    try{
+      if(!localStream){
+        const stream=await requestVideo()
+        if(!stream) return
+        for(const [socketId] of peer.peers){
+          await peer.sendStream(socketId,stream)
+        }
+        setVideoOn(true)
+        socket.emit("video-media-change",{enabled:true})
+        return
+      }
+      const track=localStream.getVideoTracks()[0]
+      if(!track) return
+      track.enabled=!track.enabled
+      updateParticipantsMedia(myUserId,{
+        video:track.enabled
+      })
+      socket.emit("video-media-change",{
+        enabled:track.enabled
+      })
+    }catch(err){
+      console.log(err)
+      addNotification("Error in Opening Camera",404,"singleTime")
+    }
+  }
+
+  useEffect(() => {
+    function checkStatus(){
+
+      if (!localStream) return
+      
+      const audioTrack = localStream.getAudioTracks()[0]
+      const videoTrack = localStream.getVideoTracks()[0]
+      
+      if (audioTrack) setMicOn(audioTrack.enabled)   
+      if (videoTrack) setVideoOn(videoTrack.enabled)
+    }
+    checkStatus()
+  }, [localStream])
+
   useEffect(() => {
     setTimeout(() => {
       removeNotification("singleTime")
     }, 4000)
   }, [status])
+
+  const me=profile.find((p)=>p.isYou)
 
 
   return (
@@ -343,16 +475,18 @@ function Room() {
     className="absolute inset-0 p-4 pt-16 pb-24 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 auto-rows-fr">
 
     {status && <Notification />}
-
     {localStream && (
         <VideoCard
             stream={localStream}
             name="You"
+            Mic={MicOn}
+            Video={VideoOn}
             isYou={true}
+            profilePhoto={me?.image}
         />
     )}
 
-    {roomData.members.map((members) => {
+    {roomData.members.filter((member) => !member?.isYou).map((members) => {
 
       const rtc=participants.find(
         participant=>participant.userId===members.userId
@@ -372,8 +506,8 @@ function Room() {
                 }
                 profilePhoto={user.image}
                 isYou={false}
-                Mic={MicOn}
-                Video={VideoOn}
+                Mic={rtc?.audio}
+                Video={rtc?.video}
             />
         );
     })}
@@ -423,12 +557,12 @@ function Room() {
       </div>
 
       <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-3 py-5">
-        <button className={`w-11 h-11 rounded-full hover:cursor-pointer backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${MicOn?"bg-black/40":"bg-red-500/90"}`} onClick={()=>setMicOn(prev=>!prev)}>
+        <button className={`w-11 h-11 rounded-full hover:cursor-pointer backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${MicOn?"bg-black/40":"bg-red-500/90"}`} onClick={()=>handleMic()}>
           <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
           </svg>
         </button>
-        <button className={`w-11 h-11 rounded-full hover:cursor-pointer bg-black/40 backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${VideoOn?"bg-black/40":"bg-red-500/90"}`} onClick={()=>setVideoOn(prev=>!prev)}>
+        <button className={`w-11 h-11 rounded-full hover:cursor-pointer bg-black/40 backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${VideoOn?"bg-black/40":"bg-red-500/90"}`} onClick={()=>handleVideo()}>
           <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>

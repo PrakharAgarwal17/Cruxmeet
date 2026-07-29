@@ -85,6 +85,18 @@ export const socketHandler=(io)=>{
                 });
 
             })
+            socket.on("mic-media-change",(data)=>{
+                socket.broadcast.to(socket.user.roomCode).emit("mic-media-change",{
+                    socketId:socket.id,
+                    enabled:data.enabled
+                })
+            })
+            socket.on("video-media-change",(data)=>{
+                socket.emit("video-media-change",{
+                    socketId:socket.id,
+                    enabled:data.enabled
+                })
+            })
         })
 
     }catch(err){
