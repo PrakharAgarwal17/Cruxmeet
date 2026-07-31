@@ -37,10 +37,18 @@ const roomModel=new mongoose.Schema({
         enum:['Ongoing','ended'],
         default:"Ongoing"
     },
-    transcript:{
-        type:String,
-        default:""
-    }
+    transcript:[{
+        userId:{
+            type:mongoose.Schema.Types.ObjectId,
+            ref:"User"
+        },
+        userName:String,
+        text:String,
+        at:{
+            type:Date,
+            default:Date.now
+        }
+    }]
 })
 
 export default mongoose.model("Room",roomModel)

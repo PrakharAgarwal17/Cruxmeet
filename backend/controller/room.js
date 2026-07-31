@@ -342,3 +342,64 @@ export async function getAllRooms(req,res){
         return res.status(500).json({message:"Something went wrong"})
     }
 }
+
+export async function addTranscript(){
+    try{
+        const userId=req.userId
+        if(!userId){
+            return res.status(401).json({message:"Unauthorized User"})
+        }
+        const roomCode=req.params
+        if(!roomCode){
+            return res.status(404).json({message:"Cant find the room"})
+        }
+
+        const {userName,text}=req.body
+        if(!text?.trim()){
+            return res.status(404).json({message:"Empty Text"})
+        }
+
+        const room=await roomModel.findOneAndUpdate({code:roomCode},{
+            $push:{
+                transcript:{
+                    userId:userId,
+                    userName,
+                    text
+                }
+            }
+        },{new:true})
+
+        if(!room){
+            return res.status(404).json({message:"Cant find the room"})
+        }
+        return res.status(200).json({message:"Successfully added"})
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}
+
+export async function getTranscript(){
+     try{
+        const userId=req.userId
+        if(!userId){
+            return res.status(401).json({message:"Unauthorized User"})
+        }
+        const roomCode=req.params
+        if(!roomCode){
+            return res.status(404).json({message:"Cant find the room"})
+        }
+
+        const room=await roomModel.findOne({code:roomCode}).select("transcript")
+
+        if(!room){
+            return res.status(404).json("Room not found")
+        }
+
+        return res.status(200).json({transcript:room.transcript||[]})
+     }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+     }
+
+}

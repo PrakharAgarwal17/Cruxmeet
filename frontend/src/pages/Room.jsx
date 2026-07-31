@@ -7,6 +7,8 @@ import socket from "../services/websocket.js"
 import { useRTC } from "../contexts/WebRTCContext.jsx"
 import peer from "../services/peer.js"
 import VideoCard from "../components/VideoCard.jsx"
+import TranscriptProvider from "../contexts/TranscriptProvider.jsx"
+import { useTranscript } from "../contexts/TranscriptContext.jsx"
 
 function Room() {
   const [roomData, setroomData] = useState({
@@ -27,6 +29,7 @@ function Room() {
   const navigate=useNavigate()
 
   const localStreamRef=useRef()
+  const profileRef=useRef()
 
   const handleCopy = () => {
     try {
@@ -124,6 +127,11 @@ function Room() {
     getRoomData()
   }, [])
 
+  useEffect(()=>{
+    profileRef.current=profile
+    console.log(profileRef.current)
+  },[profile])
+
   const handleAcceptReq = async (enteredUser) => {
     try {
       await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/acceptJoin/${roomCode}`, { enteredUser }, {
@@ -187,16 +195,48 @@ function Room() {
       roomCode: roomCode
     })
 
-    const handleUserJoined= (data) => {
-      const userData = profile.find((element) => element.userId === data.userId)
+    const handleUserJoined=async (data) => {
+      const userData = profileRef.current.find((element) => element.userId === data.userId)
+      console.log("userData ",userData)
       if(!userData) return
       addNotification(`${userData.firstName} ${userData.lastName} joined the room`, 200, "singleTime")
       setStatus(200)
     }
 
     socket.on("userJoined",async data=>{
-      handleUserJoined(data);
+      await handleUserJoined(data);
       console.log("UserJoined")
+      setProfiles((prev)=>{
+        if (prev.some((p) => String(p.userId) === String(data.userId))) {
+      return prev
+    }
+    return [...prev,{
+      userId: data.userId,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      image: data.image,isYou: false,
+      isOwner: false
+    }]
+    })
+
+      setroomData((prev)=>{
+        if(prev.members.some((m)=>m.userId===data.userId)){
+          return prev
+        }
+        return {
+          ...prev,
+          members:[
+            ...prev.members,{
+              userId: data.userId,
+              firstName: data.firstName,
+              lastName: data.lastName,
+              image: data.image,
+              isYou: false,
+            }
+          ]
+        }
+      })
+
       addParticipants(data.socketId,data.userId)
       if (!peer.peers.has(data.socketId)) {
           await peer.createPeer(data.socketId,(remoteStream) => {
@@ -287,7 +327,7 @@ function Room() {
     socket.on("new-joinRequest",handleNewJoinReq )
 
     const handleRecieveMsg=(data)=>{
-      const UserProfile=profile.find((profiles)=>profiles.userId===data.userId)
+      const UserProfile=profileRef.current.find((profiles)=>profiles.userId===data.userId)
       if(!UserProfile){
         addNotification("Didnt found Profile",404,"singleTime")
         setStatus(404)
@@ -321,7 +361,7 @@ function Room() {
   async function sendMsg(e){
       try{
         e.preventDefault() 
-        const user=profile.find((profiles)=>profiles.isYou===true)
+        const user=profileRef.current.find((profiles)=>profiles.isYou===true)
         setallMessages((prev)=>[...prev,{
           msg:msg,
           userId:user.userId,
@@ -344,7 +384,7 @@ function Room() {
           withCredentials:true
         })
       }catch(err){
-        addNotification(err.response.data.message, err.response.status, "singleTime")
+        addNotification(err.response?.data?.message, err.response.status, "singleTime")
       }
   }
 
@@ -460,9 +500,12 @@ function Room() {
   }, [status])
 
   const me=profile.find((p)=>p.isYou)
-
+  const myName = me ? `${me.firstName} ${me.lastName}` : "You"
 
   return (
+    <TranscriptProvider roomCode={roomCode} userName={myName} userId={me?.userId} enabled={roomCode?true:false}>
+
+   
     <div className="h-screen w-full bg-[#0E0F11] relative overflow-hidden">
 
       <input type="radio" name="panel" id="panel-none" className="hidden peer/none" />
@@ -486,28 +529,26 @@ function Room() {
         />
     )}
 
-    {roomData.members.filter((member) => !member?.isYou).map((members) => {
+    {participants.map((p) => {
+      console.log(p)
+  const user = profile.find(
+    (u) => String(u.userId) === String(p.userId)
+  )
 
-      const rtc=participants.find(
-        participant=>participant.userId===members.userId
-      )
-
-        const user = profile.find(
-            p => p.userId === members.userId
-        );
-
+  if (user?.isYou) return null
+  if (String(p.userId) === String(myUserId)) return null
         return (
-            <VideoCard key={members.userId}
-                stream={rtc?.stream}
+            <VideoCard key={p.socketId}
+                stream={p?.stream}
                 name={
                     user
                         ? `${user.firstName} ${user.lastName}`
                         : "Connecting..."
                 }
-                profilePhoto={user.image}
+                profilePhoto={user?.image}
                 isYou={false}
-                Mic={rtc?.audio}
-                Video={rtc?.video}
+                Mic={p?.audio}
+                Video={p?.video}
             />
         );
     })}
@@ -572,6 +613,7 @@ function Room() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 17V7m0 10l-4-4m4 4l4-4m4-6v10m0-10l4 4m-4-4l-4 4" />
           </svg>
         </button>
+        <CaptionsUI />
         <button className="group relative bg-rose-500/90 hover:bg-rose-500 active:scale-[0.97] transition-all duration-200 text-white text-sm font-medium px-6 py-2.5 rounded-full ml-2 flex items-center gap-2 shadow-lg shadow-rose-500/25 hover:shadow-rose-500/40 border border-rose-400/30"
             onClick={()=>handleLeave()}>
         <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent rounded-full"></span>
@@ -732,6 +774,44 @@ function Room() {
       </div>
 
     </div>
+     </TranscriptProvider>
+  )
+}
+
+function CaptionsUI() {
+  const { captionsOn, liveLines, supported, toggleCaptions } = useTranscript()
+  return (
+    <>
+      <button
+        type="button"
+        onClick={toggleCaptions}
+        className={`w-11 h-11 rounded-full border hover:cursor-pointer border-white/10 text-xs font-semibold flex items-center justify-center ${
+          captionsOn ? "bg-indigo-500 text-white" : "bg-black/40 text-zinc-300"
+        }`}
+      >
+        CC
+      </button>
+
+      {captionsOn && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-[min(100%,36rem)] max-h-48 overflow-y-auto z-50 rounded-xl bg-black/85 backdrop-blur border border-white/10 p-3 space-y-1.5">
+          {!supported && (
+            <p className="text-amber-400 text-xs text-center">
+              Chrome recommended for captions
+            </p>
+          )}
+          {liveLines.length === 0 ? (
+            <p className="text-zinc-500 text-sm text-center">Waiting for speech...</p>
+          ) : (
+            liveLines.map((line, i) => (
+              <p key={`${line.at}-${i}`} className="text-sm text-zinc-100">
+                <span className="text-indigo-300 font-medium">{line.userName}: </span>
+                {line.text}
+              </p>
+            ))
+          )}
+        </div>
+      )}
+    </>
   )
 }
 

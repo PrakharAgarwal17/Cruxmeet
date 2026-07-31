@@ -7,16 +7,21 @@ export const socketHandler=(io)=>{
         io.on("connection",(socket)=>{
             socket.join(`user:${socket.user.id}`);
 
-            socket.on("joinRoom",(roomData)=>{
+            socket.on("joinRoom",async (roomData)=>{
                 const roomCode=roomData.roomCode
                 socket.user.roomCode=roomCode
 
                 socket.join(roomCode)
 
+                const profile=await profileModel.findOne({userId:socket.user.id}).select("userId firstName lastName image").lean()
+
                 socket.to(roomCode).emit("userJoined",{
                     userId:socket.user.id,
                     roomCode:roomCode,
-                    socketId:socket.id
+                    socketId:socket.id,
+                    firstName: profile?.firstName,
+                    lastName: profile?.lastName,
+                    image: profile?.image,
                 })
             })
             
@@ -95,6 +100,15 @@ export const socketHandler=(io)=>{
                 socket.emit("video-media-change",{
                     socketId:socket.id,
                     enabled:data.enabled
+                })
+            })
+
+            socket.on("live-transcript",(data)=>{
+                socket.to(data.roomCode).emit("live-transcript",{
+                    userId: socket.user.id,
+                    userName: data.userName || "User",
+                    text: data.text,
+                    at: data.at || Date.now()
                 })
             })
         })

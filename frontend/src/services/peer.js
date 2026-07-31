@@ -33,6 +33,7 @@ class PeerService{
             })
 
             peer.ontrack = (event) => {
+                console.log("ontrack", socketId, event.streams[0])
                 const remoteStream = event.streams[0];
 
                 if (onTrack) {
