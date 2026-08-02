@@ -1,125 +1,154 @@
-import { TranscriptContext } from "./TranscriptContext";
-import { useState,useEffect,useRef,useCallback } from "react";
-import socket from "../services/websocket.js"
+import { TranscriptContext } from "./TranscriptContext"
+import { useState, useRef, useEffect, useCallback } from "react"
+import socket from "../services/websocket"
 
-export default function TranscriptProvider({children,userId,userName,roomCode,enabled=true}){
-    const [captions,setCaptions]=useState(false)
-    const [liveLines,setLiveLines]=useState([])
-    const [supported,setSupported]=useState(true)
+export default function TranscriptProvider({
+  children,
+  roomCode,
+  userName,
+  userId,
+  enabled = true,
+}) {
+  const [captions, setCaptions] = useState(false)
+  const [liveLines, setLiveLines] = useState([])
+  const [supported, setSupported] = useState(false)
 
-    const recognitionRef=useRef(null)
-    const collectTextRef=useRef([])
-    const userNameRef=useRef(userName)
-    const userIdRef=useRef(userId)
+  const collectTextRef = useRef([])
+  const userIdRef = useRef(userId)
+  const userNameRef = useRef(userName)
+  const recognitionRef = useRef(null)
+  const stoppedRef = useRef(false)
 
-    useEffect(()=>{
-        userNameRef.current=userName
-        userIdRef.current=userId
-    },[userId,userName])
+  useEffect(() => {
+    userIdRef.current = userId
+    userNameRef.current = userName
+  }, [userId, userName])
 
-    useEffect(()=>{
-        function webSpeechApi(){
-            if(!roomCode||!enabled){
-                return
-            }
+  useEffect(() => {
+    let recognition = null
+    let restartTimer = null
 
-            const SpeechRecognition=window.SpeechRecognition || window.webkitSpeechRecognition
-            if(!SpeechRecognition){
-                setSupported(false)
-                return
-            }
+    function handler(data) {
+      setLiveLines((prev) => [...prev.slice(-40), data])
+      collectTextRef.current.push(data.text)
+    }
 
-            const recognition=new SpeechRecognition()
-            recognition.continuos=true
-            recognition.interimResults=false
-            recognition.language="hi-IN"
-            recognition.onresult=(event)=>{
-                const result=event.results[event.results.length-1]
-                if(!result?.isFinal){
-                    return
-                }
-                const text=result[0].transcript?.trim()
-                if(!text){
-                    return 
-                }
+    if (!roomCode || !enabled) return
 
-                socket.emit("live-transcript",{
-                    roomCode,
-                    userName:userNameRef.current,
-                    userId:userIdRef.current,
-                    text,
-                    at:Date.now()
-                })
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition
 
-                setLiveLines((prev)=>[...prev.slice(-40),{
-                    roomCode,
-                    userName:userNameRef.current,
-                    userId:userIdRef.current,
-                    text,
-                    at:Date.now()
-                }])
+    if (!SpeechRecognition) {
+      setSupported(false)
+      return
+    }
 
-                collectTextRef.current.push(text)
+    stoppedRef.current = false
+    setSupported(true)
 
-                recognition.onerror=(e)=>{
-                    if(e.error!=="no-speech" && e.error!=="aborted"){
-                        console.log("Error-",e.error)
-                    }
-                }
+    recognition = new SpeechRecognition()
+    recognition.continuous = true
+    recognition.interimResults = false
+    recognition.lang = "en-IN"
 
-                recognition.onend=()=>{
-                    if(recognitionRef.current){
-                        try{
-                            recognition.start()
-                        }catch(err){
-                            console.log(err)
-                        }
-                    }
-                }
+    recognitionRef.current = recognition
 
-                recognitionRef.current=recognition
-                try{
-                    recognition.start()
-                }catch(err){
-                    console.log(err)
-                }
+    recognition.onresult = (event) => {
+      const result = event.results[event.results.length - 1]
+      if (!result?.isFinal) return
 
-                return ()=>{
-                    recognitionRef.current=null
-                    try{
-                        recognition.onend=null
-                        recognition.stop()
-                    }catch(err){
-                        console.log(err)
-                    }
-                }
+      const text = result[0].transcript?.trim()
+      if (!text) return
 
-            }
+      const payload = {
+        roomCode,
+        userName: userNameRef.current || "User",
+        userId: userIdRef.current,
+        text,
+        at: Date.now(),
+      }
+
+      collectTextRef.current.push(text)
+      socket.emit("live-transcript", payload)
+      setLiveLines((prev) => [...prev.slice(-40), payload])
+    }
+
+    recognition.onerror = (e) => {
+      console.warn("ERR", e.error)
+
+      if (e.error === "no-speech") return
+
+      if (
+        e.error === "aborted" ||
+        e.error === "network" ||
+        e.error === "not-allowed") {
+        stoppedRef.current = true
+        clearTimeout(restartTimer)
+        try {
+          recognition.stop()
+        } catch (_) {}
+      }
+    }
+
+    recognition.onend = () => {
+      console.log("6 onend")
+      if (stoppedRef.current) return
+      if (!recognitionRef.current) return
+
+      clearTimeout(restartTimer)
+      restartTimer = setTimeout(() => {
+        if (stoppedRef.current || !recognitionRef.current) return
+        try {
+          recognition.start()
+          console.log("0 STT restart")
+        } catch (_) {}
+      }, 1000)
+    }
+
+    socket.on("live-transcript", handler)
+
+    try {
+      recognition.start()
+      console.log("0 STT start called")
+    } catch (err) {
+      console.warn(err)
+    }
+
+    return () => {
+      stoppedRef.current = true
+      clearTimeout(restartTimer)
+      socket.off("live-transcript", handler)
+      recognitionRef.current = null
+      try {
+        if (recognition) {
+          recognition.onend = null
+          recognition.onerror = null
+          recognition.stop()
         }
-        webSpeechApi()
-    },[roomCode,enabled])
+      } catch (_) {}
+    }
+  }, [roomCode, enabled])
 
-    useEffect(()=>{
-        function handler(data){
-            setLiveLines((prev)=>[...prev.slice(-40),data])
-        }
+  const toggleCaptions = useCallback(() => {
+    setCaptions((prev) => !prev)
+  }, [])
 
-        socket.on("live-transcript",handler)
+  const clearLines = useCallback(() => {
+    setLiveLines([])
+  }, [])
 
-        return ()=>{
-            socket.off("live-transcript",handler)
-        }
-    },[])
-
-    const toggleCaptions=useCallback(()=>{
-        setCaptions((prev)=>!prev)    
-    },[])
-
-    const clearLines = useCallback(() => {
-         setLiveLines([])
-    },[])
-
-    return <TranscriptContext.Provider value={captions,liveLines,supported,toggleCaptions,setCaptions,clearLines}>
-        {children}
+  return (
+    <TranscriptContext.Provider
+      value={{
+        captions,
+        liveLines,
+        supported,
+        toggleCaptions,
+        setCaptions,
+        clearLines,
+      }}
+    >
+      {children}
     </TranscriptContext.Provider>
+  )
 }

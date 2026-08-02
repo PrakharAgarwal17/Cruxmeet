@@ -530,7 +530,6 @@ function Room() {
     )}
 
     {participants.map((p) => {
-      console.log(p)
   const user = profile.find(
     (u) => String(u.userId) === String(p.userId)
   )
@@ -779,20 +778,23 @@ function Room() {
 }
 
 function CaptionsUI() {
-  const { captionsOn, liveLines, supported, toggleCaptions } = useTranscript()
+  const { captions, liveLines, supported, toggleCaptions } = useTranscript()
+  useEffect(()=>{
+    console.log(captions)
+  },[captions])
   return (
     <>
       <button
         type="button"
         onClick={toggleCaptions}
         className={`w-11 h-11 rounded-full border hover:cursor-pointer border-white/10 text-xs font-semibold flex items-center justify-center ${
-          captionsOn ? "bg-indigo-500 text-white" : "bg-black/40 text-zinc-300"
+          captions ? "bg-indigo-500 text-white" : "bg-black/40 text-zinc-300"
         }`}
       >
         CC
       </button>
 
-      {captionsOn && (
+      {captions && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-[min(100%,36rem)] max-h-48 overflow-y-auto z-50 rounded-xl bg-black/85 backdrop-blur border border-white/10 p-3 space-y-1.5">
           {!supported && (
             <p className="text-amber-400 text-xs text-center">
@@ -810,7 +812,7 @@ function CaptionsUI() {
             ))
           )}
         </div>
-      )}
+      )} 
     </>
   )
 }
