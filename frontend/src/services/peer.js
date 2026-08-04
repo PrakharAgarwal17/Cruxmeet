@@ -107,7 +107,6 @@ class PeerService{
     async sendStream(socketId,localStream){ 
         const peer=this.peers.get(socketId)
         if(!peer) return
-        console.log("Called stream localStream-> ",localStream,"socketid-> ",socketId)
         const senders = peer.getSenders();
 
         for(const track of localStream.getTracks()) {

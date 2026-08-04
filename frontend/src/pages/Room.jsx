@@ -30,6 +30,7 @@ function Room() {
 
   const localStreamRef=useRef()
   const profileRef=useRef()
+  const recorderRef=useRef(null)
 
   const handleCopy = () => {
     try {
@@ -178,6 +179,10 @@ function Room() {
       const leaveRoom=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/leaveRoom/${roomCode}`,{},{
         withCredentials:true
       })
+
+      if(recorderRef.current && recorderRef.current.state!=="inactive"){
+        recorderRef.current.stop()
+      }
 
       if(leaveRoom.status===200){
           navigate(`/summary/${roomCode}`,{replace:true,state:true})
@@ -501,6 +506,51 @@ function Room() {
 
   const me=profile.find((p)=>p.isYou)
   const myName = me ? `${me.firstName} ${me.lastName}` : "You"
+
+  useEffect(()=>{
+    if(!localStream || !roomCode) return
+    const audioTracks=localStream.getAudioTracks()[0]
+    if(!audioTracks) return
+
+    const audioOnly=new MediaStream([audioTracks])
+    const mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")? "audio/webm;codecs=opus": "audio/webm"
+
+    const recorder=new MediaRecorder(audioOnly,{mimeType:mime})
+    recorder.start(5000) 
+    recorderRef.current=recorder
+    const chunks=[]
+
+    recorder.ondataavailable=(e)=>{
+      console.log("chunk", e.data?.size)
+      if(e.data && e.data.size > 0) chunks.push(e.data)
+    }
+
+    recorder.onstop=async ()=>{
+      const blob=new Blob(chunks,{type:mime})
+      console.log("REC stopped, chunks", chunks.length)
+      if(blob.size<1000) return 
+
+      const form=new FormData()
+      form.append("audio",blob,"chunk.webm")
+      form.append("userName",me)
+      console.log(form)
+      try{
+        console.log(chunks[0])
+        await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/addTranscript/${roomCode}`,form,{
+          withCredentials:true
+        })
+      }catch(err){
+        console.log(err)
+      }
+      recorder.start()
+
+      return()=>{
+        if(recorder.state!=="inactive"){
+          recorder.stop()
+        }
+      }
+    }
+  },[localStream,roomCode,me])
 
   return (
     <TranscriptProvider roomCode={roomCode} userName={myName} userId={me?.userId} enabled={roomCode?true:false}>

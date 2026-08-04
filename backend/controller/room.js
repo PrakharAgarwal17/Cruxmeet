@@ -1,5 +1,7 @@
 import roomModel from "../models/roomModel.js"
 import profileModel from "../models/profileModel.js"
+import axios from "axios"
+import FormData from "form-data"
 
 export async function createRoom(req, res) {
     try {
@@ -343,28 +345,53 @@ export async function getAllRooms(req,res){
     }
 }
 
-export async function addTranscript(){
+export async function addTranscript(req,res){
     try{
         const userId=req.userId
         if(!userId){
             return res.status(401).json({message:"Unauthorized User"})
         }
-        const roomCode=req.params
+        console.log("Yes")
+        const roomCode=req.params.roomCode
         if(!roomCode){
             return res.status(404).json({message:"Cant find the room"})
         }
 
-        const {userName,text}=req.body
-        if(!text?.trim()){
-            return res.status(404).json({message:"Empty Text"})
+        if(!req.file){
+            return res.status(404).json({message:"No audio files"})
         }
+
+        const userName=req.body.userName
+        
+        const form=new FormData()
+
+        form.append("file",req.file.buffer,{
+            filename:req.file.originalname || "chunk.webm",
+            contentType: req.file.mimetype || "audio/webm"
+        })
+
+        form.append("model", "whisper-large-v3-turbo")
+
+        const stt=await axios.post(`${process.env.GROQ_AUDIO}`,form,{
+            headers:{
+                Authorization:`Bearer ${process.env.GROQ_API_KEY}`,
+                ...form.getHeaders()
+            }
+        })
+
+        const text=stt?.data?.text?.trim()
+        if(!text){
+            return res.status(200).json({message:"Didnt found text"})
+        }
+
 
         const room=await roomModel.findOneAndUpdate({code:roomCode},{
             $push:{
                 transcript:{
                     userId:userId,
                     userName,
-                    text
+                    text,
+                    at:new Date()
                 }
             }
         },{new:true})
@@ -374,18 +401,25 @@ export async function addTranscript(){
         }
         return res.status(200).json({message:"Successfully added"})
     }catch(err){
-        console.log(err)
+        const status = err.response?.status
+        const msg = err.response?.data?.error?.message || err.message
+        console.log(status, msg)
+        if (status === 429) {
+            return res.status(429).json({
+            message: "STT rate limit — try again later",
+        })
         return res.status(500).json({message:"Something went wrong"})
+         }
     }
 }
 
-export async function getTranscript(){
+export async function getTranscript(req,res){
      try{
         const userId=req.userId
         if(!userId){
             return res.status(401).json({message:"Unauthorized User"})
         }
-        const roomCode=req.params
+        const roomCode=req.params.roomCode
         if(!roomCode){
             return res.status(404).json({message:"Cant find the room"})
         }
