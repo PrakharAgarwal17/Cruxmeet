@@ -1,142 +1,238 @@
-import React, { useEffect } from 'react'
-import {useLocation,useNavigate} from "react-router-dom"
+import { useState, useEffect } from "react"
+import { useNavigate, useLocation } from "react-router-dom"
 
 function Summary() {
-    const navigate=useNavigate()
-    const location=useLocation()
+  const navigate = useNavigate()
+  const location = useLocation()
 
-    useEffect(()=>{
-        console.log(location.state)
-        if(location.state!=true){
-            navigate("*")
-        }
-    },[])
-    return (
-  <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center px-4 py-6">
+  const [title, setTitle] = useState("Meeting Summary")
+  const [editingTitle, setEditingTitle] = useState(false)
 
-  <div className="w-full max-w-5xl bg-[#161719] border border-white/10 rounded-3xl p-6 flex flex-col gap-5">
+  const [transcript] = useState([]) // API se
+  const [summary, setSummary] = useState(null) // generate ke baad text
+  const [hasSummary, setHasSummary] = useState(false) // generate ho chuka
+  const [previewOpen, setPreviewOpen] = useState(false)
 
-    {/* Header */}
-    <div className="flex items-center justify-between">
-      <div>
-        <h1 className="text-2xl font-bold text-white">
-          Meeting Summary
-        </h1>
-        <p className="text-sm text-zinc-400 mt-1">
-          Review your meeting before downloading.
-        </p>
-      </div>
+  const [roomName] = useState("")
+  const [memberCount] = useState(0)
+  const [duration] = useState("—")
+  const [date] = useState("")
 
-      <button className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white transition">
-        ← Back
-      </button>
-    </div>
+  useEffect(() => {
+    if (location.state !== true) {
+      navigate("*", { replace: true })
+    }
+  }, [])
 
-    {/* Body */}
-    <div className="grid lg:grid-cols-4 gap-5">
+  function handleGenerateSummary() {
+    setHasSummary(true)
+  }
 
-      {/* Summary */}
-      <div className="lg:col-span-3 bg-[#1D1E22] border border-white/10 rounded-2xl p-5">
+  function handleBackWithoutSaving() {
+    navigate("/home", { replace: true })
+  }
 
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">
-            📝 Summary
-          </h2>
+  function handleDownloadPdf() {
 
-          <span className="text-xs px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300">
-            AI Generated
-          </span>
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center px-4 py-6 relative">
+      <div className="w-full max-w-5xl bg-[#161719] border border-white/10 rounded-3xl p-6 flex flex-col gap-5">
+
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              {editingTitle ? (
+                <input
+                  autoFocus
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  onBlur={() => setEditingTitle(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") setEditingTitle(false)
+                  }}
+                  className="text-2xl font-bold text-white bg-transparent border-b border-indigo-500 outline-none w-full max-w-md"
+                />
+              ) : (
+                <>
+                  <h1 className="text-2xl font-bold text-white truncate">
+                    {title}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => setEditingTitle(true)}
+                    className="shrink-0 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
+                    title="Edit name"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="w-4 h-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M15.232 5.232l3.536 3.536M4 20h4.586a1 1 0 00.707-.293l9.414-9.414a1 1 0 000-1.414l-3.586-3.586a1 1 0 00-1.414 0L3.293 14.707A1 1 0 003 15.414V20z"
+                      />
+                    </svg>
+                  </button>
+                </>
+              )}
+            </div>
+            <p className="text-sm text-zinc-400 mt-1">
+              Review the transcript, then generate a summary if you need one.
+            </p>
+          </div>
+
+          {/* Preview — sirf generate ke baad */}
+          {hasSummary && (
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="shrink-0 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition"
+            >
+              Preview summary
+            </button>
+          )}
         </div>
 
-        <div className="h-[340px] overflow-y-auto text-zinc-300 leading-8 pr-2">
-          <p>
-            Your generated meeting summary will appear here...
-          </p>
+        {/* Body */}
+        <div className="grid lg:grid-cols-4 gap-5">
 
-          <br />
+          {/* Transcript */}
+          <div className="lg:col-span-3 bg-[#1D1E22] border border-white/10 rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-white">Transcript</h2>
+              <span className="text-xs px-3 py-1 rounded-full bg-zinc-700 text-zinc-300">
+                Saved from meeting
+              </span>
+            </div>
 
-          <p>
-            Discussed authentication flow, WebRTC signalling,
-            ICE candidates, reconnect handling and upcoming
-            development roadmap.
-          </p>
+            <div className="h-[340px] overflow-y-auto pr-2 space-y-3">
+              {transcript.length === 0 ? (
+                <p className="text-zinc-500 text-sm">
+                  No transcript available for this meeting.
+                </p>
+              ) : (
+                transcript.map((line, i) => (
+                  <div key={i} className="text-sm">
+                    <span className="text-indigo-300 font-medium">
+                      {line.userName}:{" "}
+                    </span>
+                    <span className="text-zinc-300">{line.text}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
 
-          <br />
-
-          <ul className="list-disc ml-5 space-y-2">
-            <li>Finalize WebRTC reconnect.</li>
-            <li>Fix duplicate participant issue.</li>
-            <li>Improve mobile responsiveness.</li>
-            <li>Implement AI summary generation.</li>
-          </ul>
-
+          {/* Meeting info */}
+          <div className="bg-[#1D1E22] border border-white/10 rounded-2xl p-5 h-fit">
+            <h2 className="text-lg font-semibold text-white mb-4">
+              Meeting Info
+            </h2>
+            <div className="space-y-4 text-sm">
+              <div>
+                <p className="text-zinc-500">Room</p>
+                <p className="text-white font-medium">{roomName || "—"}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Participants</p>
+                <p className="text-white font-medium">
+                  {memberCount ? `${memberCount} Members` : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Duration</p>
+                <p className="text-white font-medium">{duration}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Date</p>
+                <p className="text-white font-medium">{date || "—"}</p>
+              </div>
+            </div>
+          </div>
         </div>
 
-      </div>
+        {/* Footer — no regenerate */}
+        <div className="flex flex-col sm:flex-row gap-3 justify-end">
+          <button
+            type="button"
+            onClick={handleBackWithoutSaving}
+            className="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white transition"
+          >
+            Back to home without saving summary
+          </button>
 
-      {/* Meeting Details */}
-      <div className="bg-[#1D1E22] border border-white/10 rounded-2xl p-5">
+          {!hasSummary && (
+            <button
+              type="button"
+              onClick={handleGenerateSummary}
+              className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition"
+            >
+              Generate summary
+            </button>
+          )}
 
-        <h2 className="text-lg font-semibold text-white mb-4">
-          Meeting Info
-        </h2>
-
-        <div className="space-y-4 text-sm">
-
-          <div>
-            <p className="text-zinc-500">Room</p>
-            <p className="text-white font-medium">
-              Backend Discussion
-            </p>
-          </div>
-
-          <div>
-            <p className="text-zinc-500">Participants</p>
-            <p className="text-white font-medium">
-              6 Members
-            </p>
-          </div>
-
-          <div>
-            <p className="text-zinc-500">Duration</p>
-            <p className="text-white font-medium">
-              1h 18m
-            </p>
-          </div>
-
-          <div>
-            <p className="text-zinc-500">Date</p>
-            <p className="text-white font-medium">
-              26 July 2026
-            </p>
-          </div>
-
+          <button
+              type="button"
+              className="px-5 py-3 rounded-xl bg-green-500 hover:bg-indigo-500 text-white transition"
+            >Save</button>
         </div>
-
       </div>
 
+      {/* High z-index preview overlay */}
+      {previewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* backdrop */}
+          <div
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={() => setPreviewOpen(false)}
+          />
+
+          <div className="relative z-10 w-full max-w-2xl max-h-[85vh] flex flex-col bg-[#161719] border border-white/10 rounded-2xl shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+              <h2 className="text-lg font-semibold text-white">
+                Summary preview
+              </h2>
+              <span className="text-xs px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300">
+                AI Generated
+              </span>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-4 text-zinc-300 leading-7 whitespace-pre-wrap">
+              {summary || (
+                <p className="text-zinc-500 text-sm">
+                  Summary text will show here after API is wired.
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 justify-end px-5 py-4 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white transition"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition"
+              >
+                Download as PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
-
-    {/* Footer Buttons */}
-    <div className="flex flex-col sm:flex-row gap-3 justify-end">
-
-      <button className="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white transition">
-        📋 Copy
-      </button>
-
-      <button className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition">
-        📄 Download PDF
-      </button>
-
-      <button className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition">
-        💾 Save Summary
-      </button>
-
-    </div>
-
-  </div>
-
-</div>
   )
 }
 

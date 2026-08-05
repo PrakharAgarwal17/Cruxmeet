@@ -351,7 +351,6 @@ export async function addTranscript(req,res){
         if(!userId){
             return res.status(401).json({message:"Unauthorized User"})
         }
-        console.log("Yes")
         const roomCode=req.params.roomCode
         if(!roomCode){
             return res.status(404).json({message:"Cant find the room"})
