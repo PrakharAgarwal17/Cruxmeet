@@ -10,10 +10,12 @@ import profile from "./routes/profileRoutes.js"
 import room from "./routes/roomRoutes.js"
 import cors from "cors"
 import chat from "./routes/chatRoute.js"
+import summary from "./routes/summaryRoutes.js"
 import http from "http"
 import { Server } from "socket.io";
 import { socketHandler } from "./controller/socket.js";
 import jwt from "jsonwebtoken"
+import { symlink } from "fs";
 
 dotenv.config();
 const app=express()
@@ -76,6 +78,7 @@ app.use('/api/auth',auth)
 app.use('/api/profile',profile)
 app.use('/api/room',room)
 app.use('/api/chat',chat)
+app.use('/api/summary',summary)
 
 server.listen(3000,()=>{
     console.log("Server is working");

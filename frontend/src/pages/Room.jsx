@@ -58,13 +58,16 @@ function Room() {
   useEffect(()=>{
     const handleRejoin=()=>{
       sessionStorage.setItem("rejoin",roomCode)
+          socket.emit("left-room",{
+            roomCode,
+      })
     }
     window.addEventListener("beforeunload",handleRejoin)
 
     return () => {
        window.removeEventListener("beforeunload", handleRejoin);
       };
-  },[])
+  },[localStream])
 
   useEffect(() => {
     const getRoomData = async () => {
@@ -183,8 +186,17 @@ function Room() {
       if(recorderRef.current && recorderRef.current.state!=="inactive"){
         recorderRef.current.stop()
       }
+      
+      if(leaveRoom.status===200){       
+          localStream.getTracks().forEach((track)=>{
+              track.stop()
+          })
+        
+          localStreamRef.current=null
 
-      if(leaveRoom.status===200){
+          socket.emit("left-room",{
+            roomCode,
+          })
           navigate(`/summary/${roomCode}`,{replace:true,state:true})
       }
     }
@@ -317,6 +329,15 @@ function Room() {
       updateParticipantsMedia(data.socketId,{
         video:data.enabled
       })
+    })
+
+    socket.on("left-room",(data)=>{
+      removeParticipants(data.socketId,data.userId)
+      const pc=peer.peers.get(data.socketId)
+      if(pc){
+        pc.close()
+        peer.peers.delete(data.socketId)
+      }
     })
 
     const handleNewJoinReq=(data) => {

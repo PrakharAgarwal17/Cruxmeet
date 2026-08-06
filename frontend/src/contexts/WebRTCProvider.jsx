@@ -23,7 +23,11 @@ export default function WebRTCProvider({children}){
         if(prev.some(p=>p.socketId===socketId))
             return prev;
 
-            return [...prev,{socketId,
+        const filtered = prev.filter(p => 
+            p.userId !== userId
+        )
+
+            return [...filtered,{socketId,
                 userId,
                 stream:null,
                 video:true,
@@ -33,9 +37,13 @@ export default function WebRTCProvider({children}){
         })
     }
 
-    const removeParticipants=(socketId)=>{
+    const removeParticipants=(socketId,userId)=>{
         setParticipants(prev=>
-            prev.filter((data)=>data.socketId!=socketId)
+            prev.filter((p) => {
+                if (socketId && p.socketId === socketId) return false
+                if (userId != null && p.userId===userId) return false
+                return true
+            })
         )
     }
 

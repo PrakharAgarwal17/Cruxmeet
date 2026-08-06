@@ -1,5 +1,6 @@
-import roomModel from "../models/roomModel"
+import roomModel from "../models/roomModel.js"
 import axios from "axios"
+import summaryModel from "../models/summaryModel.js"
 
 export async function generateSummary(req,res){
     try{
@@ -51,6 +52,69 @@ export async function generateSummary(req,res){
         }
 
         return res.status(200).json({message:"Summary is successful",content:content})
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}
+
+export async function saveSummary(req,res){
+    try{
+        const userId=req.userId
+        if(!userId){
+            return res.status(401).json({message:"Unauthorized User"})
+        }
+
+        const roomCode=req.params.roomCode
+        if(!roomCode){
+            return res.status(404).json({message:"Room not found"})
+        }
+
+        const roomExists=await roomModel.findOne({code:roomCode}).select("_id")
+        if(!roomExists){
+            return res.status(404).json({message:"Room doesnt exist"})
+        }
+
+        const {Savedtitle,content}=req.body
+        if(!Savedtitle|| !content){
+            return res.status(400).json({message:"All fields must be filled"})
+        }
+
+        const saveSummary=await summaryModel.findOneAndUpdate({roomId:roomExists._id,userId:userId},{
+            roomId:roomExists._id,
+            userId,
+            Savedtitle,
+            content,
+            createdAt:Date.now()
+        },{new:true,upsert:true})
+
+        if(!saveSummary){
+            return res.status(400).json({message:"Summary not saved"})
+        }
+
+        return res.status(200).json({message:"Summary saved successfully"})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}
+
+export async function getAllSummary(req,res){
+    try{
+        const userId=req.userId
+        if(!userId){
+            return res.status(401).json({message:"Unauthorized User"})
+        }
+
+        const allSummary=(await summaryModel.find({userId:userId})).sort({createdAt:-1})
+
+        if(!allSummary.length){
+            return res.status(200).json({message:"No summary found"})
+        }
+
+        return res.status(200).json({allSummary:allSummary})
+
     }catch(err){
         console.log(err)
         return res.status(500).json({message:"Something went wrong"})

@@ -102,6 +102,13 @@ export const socketHandler=(io)=>{
                     enabled:data.enabled
                 })
             })
+            socket.on("left-room",(data)=>{
+                socket.to(data.roomCode).emit("left-room",{
+                    userId:socket.user.id,
+                    roomCode:data.roomCode,
+                    socketId:socket.id
+                })
+            })
 
             socket.on("live-transcript",(data)=>{
                 socket.to(data.roomCode).emit("live-transcript",{
