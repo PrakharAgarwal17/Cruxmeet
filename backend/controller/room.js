@@ -370,6 +370,7 @@ export async function addTranscript(req,res){
         })
 
         form.append("model", "whisper-large-v3-turbo")
+        form.append("language","hi")
 
         const stt=await axios.post(`${process.env.GROQ_AUDIO}`,form,{
             headers:{
@@ -407,8 +408,8 @@ export async function addTranscript(req,res){
             return res.status(429).json({
             message: "STT rate limit — try again later",
         })
-        return res.status(500).json({message:"Something went wrong"})
-         }
+    }
+    return res.status(500).json({message:"Something went wrong"})
     }
 }
 

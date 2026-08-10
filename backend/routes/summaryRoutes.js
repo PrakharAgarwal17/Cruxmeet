@@ -4,8 +4,8 @@ import { generateSummary, getAllSummary, saveSummary } from "../controller/summa
 
 const router=express.Router()
 
-router.post("/generateSummary",isloggedIn,generateSummary)
-router.post("/saveSummary",isloggedIn,saveSummary)
-router.get("/getAllSummary",isloggedIn,getAllSummary)
+router.post("/generateSummary/:roomCode",isloggedIn,generateSummary)
+router.post("/saveSummary/:roomCode",isloggedIn,saveSummary)
+router.get("/getAllSummary/:roomCode",isloggedIn,getAllSummary)
 
 export default router

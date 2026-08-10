@@ -553,7 +553,7 @@ function Room() {
 
       const form=new FormData()
       form.append("audio",blob,"chunk.webm")
-      form.append("userName",me)
+      form.append("userName",me?`${me.firstName} ${me.lastName}`:"User")
       console.log(form)
       try{
         console.log(chunks[0])
@@ -563,7 +563,6 @@ function Room() {
       }catch(err){
         console.log(err)
       }
-      recorder.start()
 
       return()=>{
         if(recorder.state!=="inactive"){

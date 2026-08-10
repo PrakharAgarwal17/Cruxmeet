@@ -1,12 +1,16 @@
+import axios from "axios"
 import { useState, useEffect } from "react"
-import { useNavigate, useLocation } from "react-router-dom"
+import { useNavigate, useLocation,useParams } from "react-router-dom"
+import Markdown from "react-markdown"
 
 function Summary() {
   const navigate = useNavigate()
   const location = useLocation()
+  const params=useParams()
 
   const [title, setTitle] = useState("Meeting Summary")
   const [editingTitle, setEditingTitle] = useState(false)
+  const [loading,isLoading]=useState(false)
 
   const [transcript] = useState([]) // API se
   const [summary, setSummary] = useState(null) // generate ke baad text
@@ -24,8 +28,22 @@ function Summary() {
     }
   }, [])
 
-  function handleGenerateSummary() {
-    setHasSummary(true)
+  async function handleGenerateSummary() {
+    try{
+      isLoading(true)
+      const getSummary=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/summary/generateSummary/${params.roomCode}`,{},{
+        withCredentials:true
+      })
+      isLoading(false)
+      console.log(getSummary)
+      if(getSummary.status===200){
+        setSummary(getSummary.data.content)
+      }
+
+      setHasSummary(true)
+    }catch(err){
+      console.log(err.response.data.message)
+    }
   }
 
   function handleBackWithoutSaving() {
@@ -175,7 +193,7 @@ function Summary() {
               onClick={handleGenerateSummary}
               className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition"
             >
-              Generate summary
+             {loading?<svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" viewBox="0 0 200 200"><circle fill="#F0FFEF" stroke="#F0FFEF" strokeWidth="15" r="15" cx="40" cy="65"><animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.4"></animate></circle><circle fill="#F0FFEF" stroke="#F0FFEF" strokeWidth="15" r="15" cx="100" cy="65"><animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.2"></animate></circle><circle fill="#F0FFEF" stroke="#F0FFEF" strokeWidth="15" r="15" cx="160" cy="65"><animate attributeName="cy" calcMode="spline" dur="2" values="65;135;65;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="0"></animate></circle></svg>: "Generate summary"}
             </button>
           )}
 
@@ -205,13 +223,71 @@ function Summary() {
               </span>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-4 text-zinc-300 leading-7 whitespace-pre-wrap">
-              {summary || (
-                <p className="text-zinc-500 text-sm">
-                  Summary text will show here after API is wired.
-                </p>
-              )}
-            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-4 text-zinc-300 leading-7">
+  {summary ? (
+    <Markdown
+      components={{
+        h1: ({ children }) => (
+          <h1 className="text-2xl font-bold text-white mb-4">
+            {children}
+          </h1>
+        ),
+
+        h2: ({ children }) => (
+          <h2 className="text-xl font-bold text-white mb-3">
+            {children}
+          </h2>
+        ),
+
+        h3: ({ children }) => (
+          <h3 className="text-lg font-semibold text-white mb-3">
+            {children}
+          </h3>
+        ),
+
+        p: ({ children }) => (
+          <p className="text-zinc-300 mb-4">
+            {children}
+          </p>
+        ),
+
+        ul: ({ children }) => (
+          <ul className="list-disc ml-6 space-y-2 mb-4">
+            {children}
+          </ul>
+        ),
+
+        ol: ({ children }) => (
+          <ol className="list-decimal ml-6 space-y-2 mb-4">
+            {children}
+          </ol>
+        ),
+
+        li: ({ children }) => (
+          <li className="text-zinc-300">
+            {children}
+          </li>
+        ),
+
+        strong: ({ children }) => (
+          <strong className="text-white font-semibold">
+            {children}
+          </strong>
+        ),
+
+        hr: () => (
+          <hr className="border-white/10 my-5" />
+        ),
+      }}
+    >
+      {summary}
+    </Markdown>
+  ) : (
+    <p className="text-zinc-500 text-sm">
+      Summary text will show here after API is wired.
+    </p>
+  )}
+</div>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-end px-5 py-4 border-t border-white/10">
               <button
