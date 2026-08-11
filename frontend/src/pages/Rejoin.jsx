@@ -2,6 +2,7 @@
 
 import { useNavigate, useParams } from "react-router-dom";
 import socket from "../services/websocket";
+import axios from "axios";
 
 function Rejoin() {
   const navigate = useNavigate();
@@ -18,10 +19,13 @@ function Rejoin() {
     });
   };
 
-  const handleLeave = () => {
+  const handleLeave = async () => {
     navigate("/home", {
       replace: true,
     });
+    await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/leaveRoom/${roomCode}`,{},{
+      withCredentials:true
+    })
   };
 
   return (

@@ -25,7 +25,6 @@ export async function generateSummary(req,res){
             return res.status(400).json({message:"No transcript found"})
         }
 
-        console.log(lines)
 
         const model="gemini-3.6-flash"
         const url = `${process.env.GEMINI_URL}/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`

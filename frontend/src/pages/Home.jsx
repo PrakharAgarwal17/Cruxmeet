@@ -48,8 +48,18 @@ function Home() {
     }
   }
 
-  function handleRejoin(roomCode){
-    navigate(`/room/${roomCode}`)
+  async function handleRejoin(roomCode){
+    try{
+      const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/joinRoom/${roomCode}`,{},{
+        withCredentials:true
+      })
+      if(response.status===200){
+        navigate(`/room/${roomCode}`)
+      }
+    }catch(err){
+      console.log(err)
+      addNotification(err.response.data.message,400,"singleTime")
+    }
   }
 
   useEffect(() => {

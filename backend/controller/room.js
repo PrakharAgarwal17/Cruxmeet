@@ -58,10 +58,10 @@ export async function joinRoom(req, res) {
             return res.status(400).json({ message: "RoomCode must be entered" })
         }
 
-        const roomData=await roomModel.findOneAndUpdate({code:roomCode})
+        const roomData=await roomModel.findOne({code:roomCode})
         let room=''
 
-        if(roomData.userId===userId){
+        if(roomData.userId.equals(userId)){
              room=await roomModel.findOneAndUpdate({code:roomCode},{
                 $addToSet:{
                     members:userId

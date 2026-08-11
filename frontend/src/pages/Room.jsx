@@ -20,6 +20,7 @@ function Room() {
   const [SharingOn,setSharingOn]=useState(false)
   const [profile, setProfiles] = useState([])
   const [myUserId,setmyUserId]=useState(null)
+  const [joinedAt,setjoinedAt]=useState(null)
   const [msg, setMsg] = useState("")
   const [allMessage,setallMessages]=useState([])
   const [status, setStatus] = useState('')
@@ -110,6 +111,7 @@ function Room() {
           setmyUserId(You)
           setroomData(updatedRoom)
           setProfiles(updatedProfiles)
+          setjoinedAt(Date.now())
           if(chat.status===200){
             const updatedChat=chat.data.chatData.map((message)=>{
               const data=updatedProfiles.find((profile)=>profile.userId===message.userId)
@@ -197,7 +199,16 @@ function Room() {
           socket.emit("left-room",{
             roomCode,
           })
-          navigate(`/summary/${roomCode}`,{replace:true,state:true})
+          navigate(`/summary/${roomCode}`,{
+            replace:true,
+            state:{
+            state:true,
+            roomName:roomData.roomName,
+            roomCode,
+            participants:profile.length,
+            duration:Date.now()-joinedAt,
+            startedAt:roomData.startedAt
+          }})
       }
     }
     catch(err){

@@ -28,10 +28,6 @@ const roomModel=new mongoose.Schema({
         type:Date,
         default:Date.now
     },
-    endAt:{
-        type:Date,
-        default:null
-    },
     status:{
         type:String,
         enum:['Ongoing','ended'],

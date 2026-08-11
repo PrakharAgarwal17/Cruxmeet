@@ -1,5 +1,5 @@
 import axios from "axios"
-import { useState, useEffect } from "react"
+import { useState, useEffect,useRef } from "react"
 import { useNavigate, useLocation,useParams } from "react-router-dom"
 import Markdown from "react-markdown"
 
@@ -12,21 +12,37 @@ function Summary() {
   const [editingTitle, setEditingTitle] = useState(false)
   const [loading,isLoading]=useState(false)
 
-  const [transcript] = useState([]) // API se
-  const [summary, setSummary] = useState(null) // generate ke baad text
-  const [hasSummary, setHasSummary] = useState(false) // generate ho chuka
+  const [transcript] = useState([])
+  const [summary, setSummary] = useState(null)
+  const [hasSummary, setHasSummary] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
 
-  const [roomName] = useState("")
-  const [memberCount] = useState(0)
-  const [duration] = useState("—")
-  const [date] = useState("")
+  const date=new Date(location.state.startedAt)
 
   useEffect(() => {
-    if (location.state !== true) {
+    if (location.state.state !== true) {
       navigate("*", { replace: true })
+      return
     }
   }, [])
+
+  function formatDuration(ms) {
+  const totalSeconds = Math.floor(ms / 1000);
+
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const parts = [];
+
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0) parts.push(`${minutes}m`);
+  if (seconds > 0 || parts.length === 0) parts.push(`${seconds}s`);
+
+  return parts.join(" ");
+}
 
   async function handleGenerateSummary() {
     try{
@@ -157,21 +173,21 @@ function Summary() {
             <div className="space-y-4 text-sm">
               <div>
                 <p className="text-zinc-500">Room</p>
-                <p className="text-white font-medium">{roomName || "—"}</p>
+                <p className="text-white font-medium">{location.state.roomName || "—"}</p>
               </div>
               <div>
                 <p className="text-zinc-500">Participants</p>
                 <p className="text-white font-medium">
-                  {memberCount ? `${memberCount} Members` : "—"}
+                  {location.state.participants ? `${location.state.participants} Members` : "—"}
                 </p>
               </div>
               <div>
                 <p className="text-zinc-500">Duration</p>
-                <p className="text-white font-medium">{duration}</p>
+                <p className="text-white font-medium">{formatDuration(location.state.duration)}</p>
               </div>
               <div>
                 <p className="text-zinc-500">Date</p>
-                <p className="text-white font-medium">{date || "—"}</p>
+                <p className="text-white font-medium">{date.toDateString() || "—"}</p>
               </div>
             </div>
           </div>
