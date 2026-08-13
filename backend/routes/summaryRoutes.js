@@ -6,6 +6,6 @@ const router=express.Router()
 
 router.post("/generateSummary/:roomCode",isloggedIn,generateSummary)
 router.post("/saveSummary/:roomCode",isloggedIn,saveSummary)
-router.get("/getAllSummary/:roomCode",isloggedIn,getAllSummary)
+router.get("/getAllSummary",isloggedIn,getAllSummary)
 
 export default router

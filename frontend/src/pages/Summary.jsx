@@ -2,6 +2,8 @@ import axios from "axios"
 import { useState, useEffect,useRef } from "react"
 import { useNavigate, useLocation,useParams } from "react-router-dom"
 import Markdown from "react-markdown"
+import { useNotification } from "../contexts/NotificationContext"
+import Notification from "../components/Notification"
 
 function Summary() {
   const navigate = useNavigate()
@@ -12,11 +14,12 @@ function Summary() {
   const [editingTitle, setEditingTitle] = useState(false)
   const [loading,isLoading]=useState(false)
 
-  const [transcript] = useState([])
+  const [transcript,setTranscript] = useState([])
   const [summary, setSummary] = useState(null)
   const [hasSummary, setHasSummary] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
-
+  const {addNotification,removeNotification}=useNotification()
+  const [status,setStatus]=useState(null)
   const date=new Date(location.state.startedAt)
 
   useEffect(() => {
@@ -24,7 +27,44 @@ function Summary() {
       navigate("*", { replace: true })
       return
     }
+    async function getTranscript(){
+      try{
+        const response=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/room/getTranscript/${location.state.roomCode}`,{
+          withCredentials:true
+        })
+        setTranscript(response?.data?.transcript)
+      }catch(err){
+        console.log(err)
+        addNotification("Something went wrong while getting Transcript",400,"singleTime")
+      }
+    }
+    getTranscript()
   }, [])
+
+  async function handleSave(){
+    try{
+      const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/summary/saveSummary/${location.state.roomCode}`,{
+        Savedtitle:title,content:summary,SavedTranscript:transcript
+      },{
+        withCredentials:true
+      })
+
+      if(response.status===200){
+        setStatus(200)
+        addNotification("Successfully added",200,"singleTime")
+        setTimeout(()=>{
+          navigate("/home",{
+              replace:true
+          })
+        },4000)
+      }
+
+    }catch(err){
+      console.log(err)
+      setStatus(400)
+      addNotification(err.response.data.message,400,"singleTime")
+    }
+  }
 
   function formatDuration(ms) {
   const totalSeconds = Math.floor(ms / 1000);
@@ -70,9 +110,16 @@ function Summary() {
 
   }
 
+  useEffect(()=>{
+    setTimeout(()=>{
+      removeNotification("singleTime")
+    },4000)
+  },[status])
+
   return (
     <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center px-4 py-6 relative">
       <div className="w-full max-w-5xl bg-[#161719] border border-white/10 rounded-3xl p-6 flex flex-col gap-5">
+      {status && <Notification></Notification>}
 
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
@@ -216,6 +263,7 @@ function Summary() {
           <button
               type="button"
               className="px-5 py-3 rounded-xl bg-green-500 hover:bg-indigo-500 text-white transition"
+              onClick={handleSave}
             >Save</button>
         </div>
       </div>

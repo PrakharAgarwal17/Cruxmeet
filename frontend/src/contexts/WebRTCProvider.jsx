@@ -9,7 +9,13 @@ export default function WebRTCProvider({children}){
     const [isCalling,setisCalling]=useState(false)
 
     const userMedia=async ()=>{
-        console.log("here")
+        if(localStream){
+
+            const live = localStream.getTracks().some((t) => t.readyState === "live")
+            if (live) return localStream
+            localStream.getTracks().forEach((t) => t.stop())
+            setLocalStream(null)
+        }
         const stream=await navigator.mediaDevices.getUserMedia({
             video:true,
             audio:true

@@ -76,8 +76,8 @@ export async function saveSummary(req,res){
             return res.status(404).json({message:"Room doesnt exist"})
         }
 
-        const {Savedtitle,content}=req.body
-        if(!Savedtitle|| !content){
+        const {Savedtitle,content,SavedTranscript}=req.body
+        if(!Savedtitle|| !content|| !SavedTranscript){
             return res.status(400).json({message:"All fields must be filled"})
         }
 
@@ -85,6 +85,7 @@ export async function saveSummary(req,res){
             roomId:roomExists._id,
             userId,
             Savedtitle,
+            transcript:SavedTranscript,
             content,
             createdAt:Date.now()
         },{new:true,upsert:true})
@@ -108,10 +109,10 @@ export async function getAllSummary(req,res){
             return res.status(401).json({message:"Unauthorized User"})
         }
 
-        const allSummary=(await summaryModel.find({userId:userId})).sort({createdAt:-1})
+        const allSummary=await summaryModel.find({userId:userId}).sort({createdAt:-1})
 
         if(!allSummary.length){
-            return res.status(200).json({message:"No summary found"})
+            return res.status(200).json({message:"No summary found",allSummary:[]})
         }
 
         return res.status(200).json({allSummary:allSummary})

@@ -4,6 +4,7 @@ import NavBar from "../components/NavBar";
 import axios from "axios"
 import { useNotification } from "../contexts/NotificationContext";
 import Notification from "../components/Notification";
+import Markdown from "react-markdown";
 import { usePopUp } from "../contexts/PopUpContext";
 import PopUp from "../components/PopUp";
 
@@ -24,11 +25,11 @@ function Home() {
         if (recievedData.status === 200) {
           setroomData(recievedData.data.roomData)
         }
-        const recievedSummary=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/summary,getAllSummary`,{
+        const recievedSummary=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/summary/getAllSummary`,{
           withCredentials:true
         })
         if(recievedSummary.status===200){
-          setsummaryData(recievedSummary.data.summaryData)
+          setsummaryData(recievedSummary.data.allSummary)
         }
       } catch (err) {
         const errStatus = err.response.status || 500
@@ -168,7 +169,9 @@ function Home() {
 
          {summaryData.length===0?<p className="text-sm font-semibold text-zinc-300 text-center p-10">No Summaries Saved Yet</p>:
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {summaryData.map((item, i) => (
+            {summaryData.map((item, i) => {
+              const createdAt=new Date(item.createdAt)
+              return (
               <div
                 key={i}
                 className="group bg-[#161719] border border-zinc-800 hover:border-zinc-600 rounded-3xl p-6 transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/50 cursor-pointer"
@@ -181,7 +184,7 @@ function Home() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
                     </div>
-                    <p className="text-sm font-medium text-zinc-100">{item.date}</p>
+                    <p className="text-sm font-medium text-zinc-100">{item.Savedtitle}</p>
                   </div>
 
                   <button className="text-zinc-600 hover:text-red-400 p-2 -mr-2 rounded-xl hover:bg-zinc-900 transition-all active:scale-90">
@@ -192,16 +195,26 @@ function Home() {
                 </div>
 
                 <p className="text-zinc-400 text-[13.5px] leading-relaxed mb-6 line-clamp-3 group-hover:text-zinc-300 transition-colors">
-                  {item.summary}
+                  <Markdown>
+                  {item.content}
+                  </Markdown>
                 </p>
 
                 <div className="text-xs text-zinc-500 flex items-center gap-2">
-                  <span>{item.duration}</span>
+                  <span>{createdAt.toLocaleString("en-IN",{
+                    day:"numeric",
+                    month:"long",
+                    year:"numeric",
+                  })}</span>
                   <span className="text-zinc-600">•</span>
-                  <span>2 participants</span>
+                  <span>{createdAt.toLocaleString("en-IN",{
+                    hour:"2-digit",
+                    minute:"2-digit",
+                    second:"2-digit"
+                  })}</span>
                 </div>
               </div>
-            ))}
+            )})}
           </div>
       }
         </div>

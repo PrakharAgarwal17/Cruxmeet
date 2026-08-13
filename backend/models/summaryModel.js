@@ -15,6 +15,18 @@ const summaryModel=new mongoose.Schema({
         type:String,
         required:true
     },
+    transcript:[{
+            userId:{
+                type:mongoose.Schema.Types.ObjectId,
+                ref:"User"
+            },
+            userName:String,
+            text:String,
+            at:{
+                type:Date,
+                default:Date.now
+            }
+        }],
     createdAt:{
         type:Date,
         default:Date.now
