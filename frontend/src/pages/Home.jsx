@@ -171,11 +171,16 @@ function Home() {
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {summaryData.map((item, i) => {
               const createdAt=new Date(item.createdAt)
+              console.log(item.roomCode)
               return (
               <div
                 key={i}
-                className="group bg-[#161719] border border-zinc-800 hover:border-zinc-600 rounded-3xl p-6 transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/50 cursor-pointer"
+                className="group bg-[#161719] text-left border border-zinc-800 hover:border-zinc-600 rounded-3xl p-6 transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/50 cursor-pointer"
                 style={{ animationDelay: `${i * 80}ms` }}
+                onClick={()=>navigate(`/summary/${item.roomCode}`,{state:{
+                  from:"home",
+                  state:true
+                }})}
               >
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex items-center gap-3">
@@ -184,7 +189,7 @@ function Home() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
                     </div>
-                    <p className="text-sm font-medium text-zinc-100">{item.Savedtitle}</p>
+                    <p className="text-lg font-medium text-zinc-100">{item.Savedtitle}</p>
                   </div>
 
                   <button className="text-zinc-600 hover:text-red-400 p-2 -mr-2 rounded-xl hover:bg-zinc-900 transition-all active:scale-90">
@@ -193,12 +198,62 @@ function Home() {
                     </svg>
                   </button>
                 </div>
+                <div className="max-h-32 overflow-hidden m-5 relative">
+                  <Markdown children={item.content} components={{
+                      h1: ({ children }) => (
+                        <h1 className="text-xl font-bold text-white mb-4">
+                          {children}
+                        </h1>
+                      ),
 
-                <p className="text-zinc-400 text-[13.5px] leading-relaxed mb-6 line-clamp-3 group-hover:text-zinc-300 transition-colors">
-                  <Markdown>
-                  {item.content}
+                      h2: ({ children }) => (
+                        <h2 className="text-lg font-bold text-white mb-3">
+                          {children}
+                        </h2>
+                      ),
+
+                      h3: ({ children }) => (
+                        <h3 className="text-sm font-semibold text-white mb-3">
+                          {children}
+                        </h3>
+                      ),
+
+                      p: ({ children }) => (
+                        <p className="text-zinc-300 mb-4">
+                          {children}
+                        </p>
+                      ),
+
+                      ul: ({ children }) => (
+                        <ul className="list-disc ml-6 space-y-2 mb-4">
+                          {children}
+                        </ul>
+                      ),
+
+                      ol: ({ children }) => (
+                        <ol className="list-decimal ml-6 space-y-2 mb-4">
+                          {children}
+                        </ol>
+                      ),
+
+                      li: ({ children }) => (
+                        <li className="text-zinc-300">
+                          {children}
+                        </li>
+                      ),
+
+                      strong: ({ children }) => (
+                        <strong className="text-white font-semibold">
+                          {children}
+                        </strong>
+                      ),
+
+                      hr: () => (
+                        <hr className="border-white/10 my-5" />
+                      ),
+                   }}>
                   </Markdown>
-                </p>
+                  </div>
 
                 <div className="text-xs text-zinc-500 flex items-center gap-2">
                   <span>{createdAt.toLocaleString("en-IN",{

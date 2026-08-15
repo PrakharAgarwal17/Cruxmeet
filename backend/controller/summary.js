@@ -71,12 +71,12 @@ export async function saveSummary(req,res){
             return res.status(404).json({message:"Room not found"})
         }
 
-        const roomExists=await roomModel.findOne({code:roomCode}).select("_id")
+        const roomExists=await roomModel.findOne({code:roomCode}).select("_id roomName startedAt")
         if(!roomExists){
             return res.status(404).json({message:"Room doesnt exist"})
         }
 
-        const {Savedtitle,content,SavedTranscript}=req.body
+        const {Savedtitle,content,SavedTranscript,duration,participants}=req.body
         if(!Savedtitle|| !content|| !SavedTranscript){
             return res.status(400).json({message:"All fields must be filled"})
         }
@@ -86,6 +86,11 @@ export async function saveSummary(req,res){
             userId,
             Savedtitle,
             transcript:SavedTranscript,
+            roomName:roomExists.roomName,
+            startedAt:roomExists.startedAt,
+            duration:duration,
+            participants:participants,
+            roomCode,
             content,
             createdAt:Date.now()
         },{new:true,upsert:true})
@@ -116,6 +121,32 @@ export async function getAllSummary(req,res){
         }
 
         return res.status(200).json({allSummary:allSummary})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}
+
+export async function getSummary(req,res){
+    try{
+        const userId=req.userId
+        if(!userId){
+            return res.status(401).json({message:"Unauthorized User"})
+        }
+
+        const roomCode=req.params.roomCode
+        if(!roomCode){
+            return res.status(404).json({message:"Needed RoomCode as well"})
+        }
+
+        const data=await summaryModel.findOne({userId,roomCode})
+
+        if(!data){
+            return res.status(400).json({message:"No summary saved for this room"})
+        }
+
+        return res.status(200).json({summaryData:data})
 
     }catch(err){
         console.log(err)

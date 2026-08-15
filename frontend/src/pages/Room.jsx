@@ -21,6 +21,7 @@ function Room() {
   const [profile, setProfiles] = useState([])
   const [myUserId,setmyUserId]=useState(null)
   const [joinedAt,setjoinedAt]=useState(null)
+  const [startedAt,setstartetAt]=useState(null)
   const [msg, setMsg] = useState("")
   const [allMessage,setallMessages]=useState([])
   const [status, setStatus] = useState('')
@@ -111,6 +112,7 @@ function Room() {
           setmyUserId(You)
           setroomData(updatedRoom)
           setProfiles(updatedProfiles)
+          setstartetAt(response.data.roomData.startedAt)
           setjoinedAt(Date.now())
           if(chat.status===200){
             const updatedChat=chat.data.chatData.map((message)=>{
@@ -179,43 +181,48 @@ function Room() {
     }
   }
 
-  const handleLeave=async ()=>{
-    try{
-      const leaveRoom=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/leaveRoom/${roomCode}`,{},{
-        withCredentials:true
+  const handleLeave = async () => {
+  try {
+    const leaveRoom = await axios.post(
+      `${import.meta.env.VITE_BACKEND_URL}/api/room/leaveRoom/${roomCode}`,
+      {},
+      { withCredentials: true }
+    )
+
+    if (leaveRoom.status !== 200) return
+
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      await new Promise((resolve) => {
+        const rec = recorderRef.current
+        rec.addEventListener("stop", resolve, { once: true })
+        rec.stop()
       })
-
-      if(recorderRef.current && recorderRef.current.state!=="inactive"){
-        recorderRef.current.stop()
-      }
-      
-      if(leaveRoom.status===200){       
-          localStream.getTracks().forEach((track)=>{
-              track.stop()
-          })
-        
-          localStreamRef.current=null
-
-          socket.emit("left-room",{
-            roomCode,
-          })
-          navigate(`/summary/${roomCode}`,{
-            replace:true,
-            state:{
-            state:true,
-            roomName:roomData.roomName,
-            roomCode,
-            participants:profile.length,
-            duration:Date.now()-joinedAt,
-
-          }})
-          return ()=>socket.off("left-room") 
-      }
     }
-    catch(err){
-      addNotification(err.response.data.message, err.response.status, "singleTime")
-    }
+
+    localStream?.getTracks()?.forEach((t) => t.stop())
+    localStreamRef.current = null
+
+    socket.emit("left-room", { roomCode })
+
+    navigate(`/summary/${roomCode}`, {
+      replace: true,
+      state: {
+        state: true,
+        roomName: roomData.roomName,
+        roomCode,
+        participants: profile.length,
+        duration: Date.now() - (joinedAt || Date.now()),
+        startedAt:startedAt
+      },
+    })
+  } catch (err) {
+    addNotification(
+      err.response?.data?.message,
+      err.response?.status,
+      "singleTime"
+    )
   }
+}
   
   
   useEffect(() => {
@@ -540,52 +547,52 @@ function Room() {
   const me=profile.find((p)=>p.isYou)
   const myName = me ? `${me.firstName} ${me.lastName}` : "You"
 
-  useEffect(() => {
-  if (!localStream || !roomCode) return
+useEffect(()=>{
+    if(!localStream||!roomCode) return
 
-  const track = localStream.getAudioTracks()[0]
-  if (!track || track.readyState !== "live") return
+    const track=localStream.getAudioTracks()[0]
+    if(!track|| track.readyState!=="live") return
 
-  const audioOnly = new MediaStream([track])
-  const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+    const audioOnly=new MediaStream([track])
+    const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
     ? "audio/webm;codecs=opus"
     : "audio/webm"
 
-  let recorder
-  try {
-    recorder = new MediaRecorder(audioOnly, { mimeType: mime })
-    recorderRef.current = recorder
-    recorder.start(5000)
-  } catch (err) {
-    console.warn("MediaRecorder start failed", err)
-    return
-  }
-
-  recorder.ondataavailable = async (e) => {
-    if (!e.data || e.data.size < 1000) return
-    const form = new FormData()
-    form.append("audio", e.data, "chunk.webm")
-    form.append("userName", myName)
-    try {
-      await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}/api/room/addTranscript/${roomCode}`,
-        form,
-        { withCredentials: true }
-      )
-    } catch (err) {
+    const chunks=[]
+    let recorder
+    try{
+      recorder=new MediaRecorder(audioOnly,{mimeType:mime})
+      recorderRef.current=recorder
+    }catch(err){
       console.log(err)
     }
-  }
 
-  return () => {
-    if (recorder && recorder.state !== "inactive") {
-      try {
-        recorder.stop()
-      } catch (_) {}
+    recorder.ondataavailable=(e)=>{
+      if(e.data?.size) chunks.push(e.data)
     }
-    recorderRef.current = null
-  }
-}, [localStream, roomCode, myName])
+
+    recorder.onstop = async () => {
+        const blob = new Blob(chunks, { type: mime })
+        if (blob.size < 2000) return
+          const form = new FormData()
+          form.append("audio", blob, "chunk.webm")
+          form.append("userName", myName)
+          try {
+            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/room/addTranscript/${roomCode}`,form,{ withCredentials: true })
+          } catch (err) {
+            console.warn(err.response?.data || err.message)
+          }
+        }
+
+        recorder.start(5000)
+
+        return () => {
+        if (recorder?.state !== "inactive") {
+        try { recorder.stop() } catch (_) {}
+        }
+        recorderRef.current = null
+        }
+},[localStream,myName,roomCode])
 
   return (
     <TranscriptProvider roomCode={roomCode} userName={myName} userId={me?.userId} enabled={roomCode?true:false}>

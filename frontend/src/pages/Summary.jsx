@@ -13,6 +13,10 @@ function Summary() {
   const [title, setTitle] = useState("Meeting Summary")
   const [editingTitle, setEditingTitle] = useState(false)
   const [loading,isLoading]=useState(false)
+  const [startedAt,setStartedAt]=useState(null)
+  const [participants,setParticipants]=useState("-")
+  const [duration,setDuration]=useState(null)
+  const [roomName,setroomName]=useState(null)
 
   const [transcript,setTranscript] = useState([])
   const [summary, setSummary] = useState(null)
@@ -20,7 +24,7 @@ function Summary() {
   const [previewOpen, setPreviewOpen] = useState(false)
   const {addNotification,removeNotification}=useNotification()
   const [status,setStatus]=useState(null)
-  const date=new Date(location.state.startedAt)
+  const date=new Date(location.state.startedAt?location.state.startedAt:startedAt)
 
   useEffect(() => {
     if (location.state.state !== true) {
@@ -29,10 +33,25 @@ function Summary() {
     }
     async function getTranscript(){
       try{
-        const response=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/room/getTranscript/${location.state.roomCode}`,{
-          withCredentials:true
-        })
-        setTranscript(response?.data?.transcript)
+        if(location.state.from==="home"){
+          const response=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/summary/getSummary/${params.roomCode}`,{
+            withCredentials:true
+          })
+
+          setTranscript(response.data.summaryData.transcript)
+          setHasSummary(true)
+          setSummary(response.data.summaryData.content)
+          setTitle(response.data.summaryData.Savedtitle)
+          setStartedAt(response.data.summaryData.startedAt)
+          setParticipants(response.data.summaryData.participants)
+          setDuration(response.data.summaryData.duration)
+          setroomName(response.data.summaryData.roomName)
+        }else{
+          const response=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/room/getTranscript/${location.state.roomCode}`,{
+            withCredentials:true
+          })
+          setTranscript(response?.data?.transcript)
+        }
       }catch(err){
         console.log(err)
         addNotification("Something went wrong while getting Transcript",400,"singleTime")
@@ -44,7 +63,7 @@ function Summary() {
   async function handleSave(){
     try{
       const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/summary/saveSummary/${location.state.roomCode}`,{
-        Savedtitle:title,content:summary,SavedTranscript:transcript
+        Savedtitle:title,content:summary,SavedTranscript:transcript,duration:location.state.duration,participants:location.state.participants
       },{
         withCredentials:true
       })
@@ -220,21 +239,21 @@ function Summary() {
             <div className="space-y-4 text-sm">
               <div>
                 <p className="text-zinc-500">Room</p>
-                <p className="text-white font-medium">{location.state.roomName || "—"}</p>
+                <p className="text-white font-medium">{location.state.roomName||roomName || "—"}</p>
               </div>
               <div>
                 <p className="text-zinc-500">Participants</p>
                 <p className="text-white font-medium">
-                  {location.state.participants ? `${location.state.participants} Members` : "—"}
+                  {location.state.participants ? `${location.state.participants} Members` : participants}
                 </p>
               </div>
               <div>
                 <p className="text-zinc-500">Duration</p>
-                <p className="text-white font-medium">{formatDuration(location.state.duration)}</p>
+                <p className="text-white font-medium">{formatDuration(location.state.duration?location.state.duration:duration)}</p>
               </div>
               <div>
                 <p className="text-zinc-500">Date</p>
-                <p className="text-white font-medium">{date.toDateString() || "—"}</p>
+                <p className="text-white font-medium">{date.toLocaleString() || "-"}</p>
               </div>
             </div>
           </div>

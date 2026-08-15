@@ -11,6 +11,26 @@ const summaryModel=new mongoose.Schema({
         ref:"Room",
         required:true
     },
+    roomCode:{
+        type:String,
+        required:true
+    },
+    roomName:{
+        type:String,
+        required:true
+    },
+    participants:{
+        type:String,
+        required:true
+    },
+    duration:{
+        type:String,
+        required:true
+    },
+    startedAt:{
+        type:Date,
+        required:true
+    },
     Savedtitle:{
         type:String,
         required:true
