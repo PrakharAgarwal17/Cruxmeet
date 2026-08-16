@@ -13,6 +13,7 @@ function Home() {
   const { addNotification, removeNotification } = useNotification()
   const [roomData, setroomData] = useState([])
   const [summaryData,setsummaryData]=useState([])
+  const [profileData,setprofileData]=useState(null)
   const [status, setStatus] = useState('')
   const {popUp,showPopUp}=usePopUp()
 
@@ -31,6 +32,12 @@ function Home() {
         if(recievedSummary.status===200){
           setsummaryData(recievedSummary.data.allSummary)
         }
+        const recievedProfile=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/profile/getProfile?fields=firstName,image`,{
+          withCredentials:true
+        })
+        if(recievedProfile.status===200){
+          setprofileData(recievedProfile.data.profileData)
+        }
       } catch (err) {
         const errStatus = err.response.status || 500
         setStatus(errStatus)
@@ -48,6 +55,10 @@ function Home() {
       console.log("No Data Found")
     }
   }
+
+  useEffect(()=>{
+    console.log(profileData)
+  },[profileData])
 
   async function handleRejoin(roomCode){
     try{
@@ -78,12 +89,12 @@ function Home() {
         {/* Top Bar */}
         <div className="flex items-center justify-between mb-10">
           <div className="flex items-center gap-4">
-            <button className="relative w-11 h-11 rounded-full bg-zinc-800 border border-zinc-700 hover:border-zinc-500 flex items-center justify-center overflow-hidden transition-colors flex-shrink-0">
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <button className="relative w-15 h-15 rounded-full bg-zinc-800 border hover:cursor-pointer border-zinc-700 hover:border-zinc-500 flex items-center justify-center overflow-hidden transition-colors flex-shrink-0">
+              {profileData?<img src={profileData.image} className="bg-cover" alt="Profile Image" />:<svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
+              </svg>}
             </button>
-            <h1 className="text-3xl font-semibold text-white tracking-tight">Home</h1>
+            <h1 className="text-3xl font-semibold text-white tracking-tight">{profileData?`Hi, ${profileData.firstName }`:`Home`}</h1>
           </div>
 
           <div className="flex items-center gap-4">
@@ -171,7 +182,6 @@ function Home() {
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {summaryData.map((item, i) => {
               const createdAt=new Date(item.createdAt)
-              console.log(item.roomCode)
               return (
               <div
                 key={i}

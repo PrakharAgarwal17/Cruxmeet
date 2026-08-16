@@ -111,3 +111,26 @@ export async function updateProfile(req, res) {
       return res.status(500).json({ message: "Something went wrong" })
     }
   }
+
+  export async function getProfile(req,res){
+    try{
+      const userId=req.userId
+      if (!userId) {
+         return res.status(401).json({ message: "Unauthorized User" })
+      }
+
+      const {fields}=req.query
+
+      const updatedFields=fields.trim().split(",").join(" ")
+
+      const profileData=await profileModel.findOne({userId}).select(updatedFields)
+      if(!profileData){
+        return res.status(404).json({message:"Didnt found profile"})
+      }
+
+      return res.status(200).json({profileData:profileData})
+    }catch(err){
+      console.log(err)
+      return res.status(500).json({ message: "Something went wrong" })
+    }
+  }
