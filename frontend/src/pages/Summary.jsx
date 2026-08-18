@@ -62,7 +62,7 @@ function Summary() {
 
   async function handleSave(){
     try{
-      const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/summary/saveSummary/${location.state.roomCode}`,{
+      const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/summary/saveSummary/${params.roomCode}`,{
         Savedtitle:title,content:summary,SavedTranscript:transcript,duration:location.state.duration,participants:location.state.participants
       },{
         withCredentials:true

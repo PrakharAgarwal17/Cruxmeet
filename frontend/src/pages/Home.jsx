@@ -89,8 +89,12 @@ function Home() {
         {/* Top Bar */}
         <div className="flex items-center justify-between mb-10">
           <div className="flex items-center gap-4">
-            <button className="relative w-15 h-15 rounded-full bg-zinc-800 border hover:cursor-pointer border-zinc-700 hover:border-zinc-500 flex items-center justify-center overflow-hidden transition-colors flex-shrink-0">
-              {profileData?<img src={profileData.image} className="bg-cover" alt="Profile Image" />:<svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <button className="relative w-15 h-15 rounded-full bg-zinc-800 border hover:cursor-pointer border-zinc-700 hover:border-zinc-500 flex items-center justify-center overflow-hidden transition-colors flex-shrink-0" onClick={()=>navigate("/profile",{
+              state:{
+                from:"home"
+              }
+            })}>
+              {profileData?<img src={profileData.image} className="object-cover w-full h-full" alt="Profile Image" />:<svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>}
             </button>

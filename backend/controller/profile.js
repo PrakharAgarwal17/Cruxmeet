@@ -76,7 +76,7 @@ export async function updateProfile(req, res) {
 
       const updateUser = await profileModel.findOneAndUpdate({ userId },
         updateData,
-        { new: true, upsert: true })
+        { new: true })
 
       if (!updateUser) {
         return res.status(400).json({ message: "Cant update user" })

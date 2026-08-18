@@ -70,7 +70,6 @@ export async function saveSummary(req,res){
         if(!roomCode){
             return res.status(404).json({message:"Room not found"})
         }
-
         const roomExists=await roomModel.findOne({code:roomCode}).select("_id roomName startedAt")
         if(!roomExists){
             return res.status(404).json({message:"Room doesnt exist"})

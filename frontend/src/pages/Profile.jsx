@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate,useLocation } from 'react-router-dom'
 import Notification from '../components/Notification'
 import { useNotification } from '../contexts/NotificationContext'
+import returnSVG from "../../public/return-svgrepo-com.svg"
 import axios from 'axios'
 
 function Profile() {
@@ -14,6 +15,9 @@ function Profile() {
   const [image, setImage] = useState(null)
   const [preview,setPreview]=useState(null)
   const [status,setStatus]=useState('')
+  const location=useLocation()
+  const [existingData,setexistingData]=useState({})
+  const [existingImage,setexistingImage]=useState({})
 
   const { addNotification } = useNotification()
   const { removeNotification } = useNotification()
@@ -29,7 +33,23 @@ function Profile() {
          )
 
          if (response.data.existingProfile===true) {
+          if(location?.state?.from==="home"){
+            const profileData=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/profile/getProfile?fields=email,firstName,lastName,image,bio,contact`,{
+              withCredentials:true
+            })
+            const profile=profileData.data.profileData
+            setEmail(profile.email)
+            setfirstName(profile.firstName)
+            setlastName(profile.lastName)
+            setBio(profile.bio)
+            setContact(profile.contact)
+            setPreview(profile.image)
+            setexistingData({
+              email,firstName,lastName,bio,contact
+            })
+          }else{
             navigate('/home')
+          }
          }
          else{
             setEmail(response.data.email)
@@ -48,12 +68,12 @@ function Profile() {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    if(!image){
+    if(!image && !preview){
       addNotification("Image must be inserted","400","singleTime")
       setStatus(400)
     }
 
-    if (image.size > 5242880) {
+    if (image && image.size > 5242880) {
       setStatus(400)
       addNotification("Size of image is larger than expected", "400", "singleTime")
       return
@@ -72,14 +92,25 @@ function Profile() {
       formData.append("email",email)
       formData.append("bio",bio)
       formData.append("contact",contact)
-      formData.append("image",image)
 
+      if(image instanceof File){
+        formData.append("image",image)
+      }
 
-      const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/profile/createProfile`,
-        formData, {
-        withCredentials: true,
-      })
-      console.log(response)
+      let response
+      if(location.state.from==="home"){
+         response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/profile/updateProfile`,
+          formData,{
+            withCredentials:true
+          })
+      }
+      else{
+         response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/profile/createProfile`,
+          formData, {
+            withCredentials: true,
+          })
+          console.log(response)
+      }
       if(response.status===200){
         setStatus(200)
         addNotification(response.data.message,200,"singleTime")
@@ -111,9 +142,9 @@ function Profile() {
 
         {/* Header */}
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold text-white">Set up your profile</h1>
+          <h1 className="text-2xl font-semibold text-white">{!location?.state?.from==="home"?`Set up your profile`:`Update Your Profile`}</h1>
           <p className="mt-2 text-sm text-zinc-400">
-            This is how others will see you in interview rooms.
+            This is how others will see you in different rooms.
           </p>
         </div>
 
@@ -291,12 +322,21 @@ function Profile() {
             </div>
 
             {/* Submit */}
+            <div className='flex'>
+             <button
+              type="submit"
+              className="w-1/3 hover:cursor-pointer flex justify-center bg-[#1D1E21] gap-2 border border-zinc-700 rounded-lg px-1.5 py-2.5 text-sm mt-2 mr-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+              >
+                <img src={`${returnSVG}`} className='w-5 h-5'/>
+              Return
+            </button>
             <button
               type="submit"
-              className="w-full bg-indigo-500 hover:bg-indigo-400 transition-colors text-white text-sm font-medium py-2.5 rounded-lg mt-2"
-            >
+              className="w-full hover:cursor-pointer bg-indigo-500 hover:bg-indigo-400 transition-colors text-white text-sm font-medium py-2.5 rounded-lg mt-2"
+              >
               Save profile
             </button>
+              </div>
 
           </form>
         </div>
