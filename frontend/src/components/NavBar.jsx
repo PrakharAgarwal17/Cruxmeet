@@ -1,10 +1,17 @@
 import {Link} from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
+import { usePopUp } from "../contexts/PopUpContext"
+import PopUp from "./PopUp"
 
 function NavBar() {
     const {isauth}=useAuth()
+    const {popUp,showPopUp}=usePopUp()
+    const handlePopUp=()=>{
+        showPopUp(null,"signOut",null)
+    }
     return (
         <div>
+            {popUp && <PopUp></PopUp>}
             <nav className="absolute top-0 left-0 z-30 w-full px-10 py-7">
                 <div className="flex items-center justify-between">
 
@@ -19,7 +26,7 @@ function NavBar() {
                     <div className="flex gap-12">
                         {(isauth) ? (<>
                             <Link
-                                to="/createRoom"
+                                to="/home"
                                 className="text-white/80 hover:text-white transition-colors text-[18px] font-medium"
                             >
                                 Home
@@ -33,10 +40,10 @@ function NavBar() {
                             </Link>
 
                             <Link
-                                to="/logout"
+                            onClick={()=>handlePopUp()}
                                 className="text-white/80 hover:text-white transition-colors text-[18px] font-medium"
                             >
-                                LogOut
+                                Sign Out
                             </Link></>)
                             : (<>
                                 <Link

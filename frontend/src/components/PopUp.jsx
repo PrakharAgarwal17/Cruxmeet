@@ -38,6 +38,13 @@ function PopUp() {
                console.log(response.data.message)
                closePopUp()
                break
+            case "signOut":
+              response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/auth/signOut`,{},{
+                withCredentials:true
+              })
+              console.log(response.data.message)
+              closePopUp()
+              break;
             default:
                 response="Wrong Type"
         }
