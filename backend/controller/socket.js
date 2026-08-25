@@ -118,6 +118,13 @@ export const socketHandler=(io)=>{
                     at: data.at || Date.now()
                 })
             })
+
+            socket.on("screen-share",(data)=>{
+                socket.broadcast.to(socket.user.roomCode).emit("screen-share",{
+                    socketId:socket.id,
+                    enabled:!!data.enabled
+                })
+            })
         })
 
     }catch(err){

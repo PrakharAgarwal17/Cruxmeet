@@ -1,13 +1,13 @@
 import { WebRTCContext } from "./WebRTCContext";
 import socket from "../services/websocket";
 import peer from "../services/peer";
-import { useEffect, useState } from "react";
+import { useEffect, useState,useRef } from "react";
 
 export default function WebRTCProvider({children}){
     const [localStream,setLocalStream]=useState(null)
     const [participants,setParticipants]=useState([])
     const [isSharing,setisSharing]=useState(false)
-    const [screenStream,setscreenStream]=useState(false)
+    const [screenStream,setscreenStream]=useState(null)
     const camTrackRef=useRef(null)
 
     const userMedia=async ()=>{

@@ -27,7 +27,7 @@ function Room() {
   const [status, setStatus] = useState('')
   const { roomCode } = useParams()
   const { addNotification, removeNotification } = useNotification()
-  const {localStream,participants,userMedia,addParticipants,updateParticipants,removeParticipants,updateYourMedia,updateParticipantsMedia}=useRTC()
+  const {localStream,participants,userMedia,isSharing,screenStream,startScreenShare,stopScreenShare,addParticipants,updateParticipants,removeParticipants,updateYourMedia,updateParticipantsMedia}=useRTC()
   const navigate=useNavigate()
 
   const localStreamRef=useRef()
@@ -547,6 +547,8 @@ function Room() {
   const me=profile.find((p)=>p.isYou)
   const myName = me ? `${me.firstName} ${me.lastName}` : "You"
 
+  const myPreview = screenStream
+
 useEffect(()=>{
     if(!localStream||!roomCode) return
 
@@ -619,6 +621,17 @@ useEffect(()=>{
             isYou={true}
             profilePhoto={me?.image}
         />
+    )}
+
+    {myPreview && (
+      <VideoCard
+        stream={myPreview}
+        name="You"
+        Mic={MicOn}
+        Video={VideoOn}
+        isYou={true}
+        profilePhoto={me?.image}
+      />
     )}
 
     {participants.map((p) => {
@@ -699,7 +712,12 @@ useEffect(()=>{
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
         </button>
-        <button className={`w-11 h-11 rounded-full hover:cursor-pointer bg-black/40 backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${SharingOn?"bg-black/40":"bg-red-500/90"}`}  onClick={()=>setSharingOn(prev=>!prev)}>
+        <button className={`w-11 h-11 rounded-full hover:cursor-pointer bg-black/40 backdrop-blur-xl hover:border-white/40 border border-white/10 flex items-center justify-center transition-colors ${SharingOn?"bg-black/40":"bg-red-500/90"}`}  onClick={async ()=>{
+          try{
+            if(isSharing) await stopScreenShare()
+            else await startScreenShare()
+          }catch(_){}
+        }}>
           <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px] text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 17V7m0 10l-4-4m4 4l4-4m4-6v10m0-10l4 4m-4-4l-4 4" />
           </svg>
