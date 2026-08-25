@@ -1,12 +1,14 @@
 import { WebRTCContext } from "./WebRTCContext";
 import socket from "../services/websocket";
+import peer from "../services/peer";
 import { useEffect, useState } from "react";
 
 export default function WebRTCProvider({children}){
     const [localStream,setLocalStream]=useState(null)
     const [participants,setParticipants]=useState([])
     const [isSharing,setisSharing]=useState(false)
-    const [isCalling,setisCalling]=useState(false)
+    const [screenStream,setscreenStream]=useState(false)
+    const camTrackRef=useRef(null)
 
     const userMedia=async ()=>{
         if(localStream){
@@ -65,7 +67,39 @@ export default function WebRTCProvider({children}){
         setParticipants(prev=>prev.map(user=>user.socketId===socketId?{...user,stream}:user))
     }
 
-    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,isCalling,userMedia,addParticipants,removeParticipants,updateParticipants,updateYourMedia,updateParticipantsMedia}}>
+    const startScreenShare=async ()=>{
+        if(!localStream) return
+        const cam=localStream.getVideoTracks()[0]
+        if(cam) camTrackRef.current=cam
+
+        const display=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true})
+        const screenTrack = display.getVideoTracks()[0]
+
+        await peer.replaceVideoTrack(screenTrack)
+        setscreenStream(display)
+        setisSharing(true)
+        socket.emit('screen-share',{
+            enabled:true
+        })
+        screenTrack.onended=()=>{
+            stopScreenShare()
+        }
+    }
+
+    const stopScreenShare=async ()=>{
+        screenStream?.getTracks().forEach((t)=>t.stop())
+        const cam=camTrackRef.current
+        if(cam?.readyState==="live"){
+            await peer.replaceVideoTrack(cam)
+            setisSharing(false)
+            setscreenStream(null)
+            socket.emit("screen-share",{
+                enabled:false
+            })
+        }
+    }
+
+    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,screenStream,startScreenShare,stopScreenShare,userMedia,addParticipants,removeParticipants,updateParticipants,updateYourMedia,updateParticipantsMedia}}>
         {children}
         </WebRTCContext.Provider>)
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate,useLocation } from 'react-router-dom'
 import Notification from '../components/Notification'
 import { useNotification } from '../contexts/NotificationContext'
-import returnSVG from "../../public/return-svgrepo-com.svg"
+import returnSVG from "../assets/return-svgrepo-com.svg"
 import axios from 'axios'
 
 function Profile() {

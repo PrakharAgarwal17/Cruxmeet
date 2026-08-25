@@ -15,7 +15,6 @@ import http from "http"
 import { Server } from "socket.io";
 import { socketHandler } from "./controller/socket.js";
 import jwt from "jsonwebtoken"
-import { symlink } from "fs";
 
 dotenv.config();
 const app=express()
