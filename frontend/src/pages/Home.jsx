@@ -47,6 +47,23 @@ function Home() {
     retrieveData()
   }, [])
 
+  async function handleDeleteSummary(roomCode){
+    try{
+      console.log("Hey")
+      await axios.delete(`${import.meta.env.VITE_BACKEND_URL}/api/summary/deleteSummary/${roomCode}`,{
+        withCredentials:true
+      })
+      setsummaryData((prev)=>prev.filter((p)=>{
+        return p.roomCode !==roomCode
+      }))
+      addNotification("Deleted Successfully",200,"singleTime")
+    }catch(err){
+      const statusCode=err.response.status || 500
+      const msg=err.response.data.message || "Something went wrong"
+      addNotification(msg,statusCode,"singleTime")
+    }
+  }
+
   function displayPopUp(data){
     try{
          showPopUp(data.code,"removeRoom",data.roomName)
@@ -206,7 +223,9 @@ function Home() {
                     <p className="text-lg font-medium text-zinc-100">{item.Savedtitle}</p>
                   </div>
 
-                  <button className="text-zinc-600 hover:text-red-400 p-2 -mr-2 rounded-xl hover:bg-zinc-900 transition-all active:scale-90">
+                  <button className="text-zinc-600 hover:cursor-pointer  hover:text-red-400 p-2 -mr-2 rounded-xl hover:bg-zinc-900 transition-all active:scale-90" onClick={(e)=>{
+                    e.stopPropagation()
+                    handleDeleteSummary(item.roomCode)}}>
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>

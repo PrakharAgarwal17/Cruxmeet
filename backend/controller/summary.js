@@ -106,6 +106,32 @@ export async function saveSummary(req,res){
     }
 }
 
+export async function deleteSummary(req,res){
+    try{
+        const userId=req.userId
+        if(!userId){
+            return res.status(401).json({message:"Unauthorized User"})
+        }
+
+        const {roomCode}=req.params
+        if(!roomCode){
+            return res.status(404).json({message:"Room not found"})
+        }
+
+        const response=await summaryModel.findOneAndDelete({userId:userId,roomCode})
+
+        if(!response){
+            return res.status(400).json({message:"Couldnt delete summary"})
+        }
+
+        return res.status(200).json({message:"Deleted Successfully"})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({message:"Something went wrong"})
+    }
+}
+
 export async function getAllSummary(req,res){
     try{
         const userId=req.userId
