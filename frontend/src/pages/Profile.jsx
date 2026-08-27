@@ -56,13 +56,13 @@ function Profile() {
          }
       } catch (err) {
          if (err.response?.status === 404) {
-            setEmail(err.response.data.email)
-         }
+           setEmail(err.response.data.email)
+          }
+        }
       }
-   }
-
-   checkProfile()
-}, [])
+      
+      checkProfile()
+    }, [])
 
 
   const handleSubmit = async (e) => {
@@ -71,7 +71,9 @@ function Profile() {
     if(!image && !preview){
       addNotification("Image must be inserted","400","singleTime")
       setStatus(400)
+      return
     }
+    console.log(image)
 
     if (image && image.size > 5242880) {
       setStatus(400)
@@ -98,7 +100,7 @@ function Profile() {
       }
 
       let response
-      if(location.state.from==="home"){
+      if(location?.state?.from==="home"){
          response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/profile/updateProfile`,
           formData,{
             withCredentials:true
@@ -109,7 +111,6 @@ function Profile() {
           formData, {
             withCredentials: true,
           })
-          console.log(response)
       }
       if(response.status===200){
         setStatus(200)
@@ -120,9 +121,9 @@ function Profile() {
         },4000)
       }
     } catch (err) {
-      setStatus(err.response.status)
-        const message = err.response?.data?.message || "Something went wrong"
-        const code = err.response?.status || 500
+      const message = err.response?.data?.message || "Something went wrong"
+      const code = err.response?.status || 500
+      setStatus(code)
         addNotification(message,code,"singleTime")
     }
 
@@ -142,7 +143,7 @@ function Profile() {
 
         {/* Header */}
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold text-white">{!location?.state?.from==="home"?`Set up your profile`:`Update Your Profile`}</h1>
+          <h1 className="text-2xl font-semibold text-white">{Object.keys(existingData).length===0?`Set up your profile`:`Update Your Profile`}</h1>
           <p className="mt-2 text-sm text-zinc-400">
             This is how others will see you in different rooms.
           </p>
@@ -324,6 +325,7 @@ function Profile() {
             {/* Submit */}
             <div className='flex'>
              <button
+              onClick={()=>navigate(-1)}
               type="submit"
               className="w-1/3 hover:cursor-pointer flex justify-center bg-[#1D1E21] gap-2 border border-zinc-700 rounded-lg px-1.5 py-2.5 text-sm mt-2 mr-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
               >
