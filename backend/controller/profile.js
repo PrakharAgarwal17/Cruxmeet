@@ -1,6 +1,7 @@
 import cloudinary from "../config/Cloudinary.js";
 import profileModel from "../models/profileModel.js";
 import userModel from "../models/userModel.js";
+import redis from "../config/Redis.js"
 
 export async function createProfile(req, res) {
   try {
@@ -38,6 +39,8 @@ export async function createProfile(req, res) {
     if (!createProfile) {
       return res.status(400).json({ message: "Profile not created" });
     }
+
+    await redis.set(`profile:${userId}`,JSON.stringify(createProfile))
 
     const updateUser=await userModel.findOneAndUpdate({_id:userId},{existingProfile:true})
 
@@ -82,6 +85,8 @@ export async function updateProfile(req, res) {
         return res.status(400).json({ message: "Cant update user" })
       }
 
+      await redis.set(`profile:${userId}`,JSON.stringify(updateUser))
+
       return res.status(200).json({ message: "Updated successfully" })
 
     }catch (err) {
@@ -95,6 +100,12 @@ export async function updateProfile(req, res) {
       const userId=req.userId
        if (!userId) {
          return res.status(401).json({ message: "Unauthorized User" })
+       }
+
+       const existProfile=await redis.get(`profile:${userId}`)
+
+       if(existProfile){
+        return res.status(200).json({existingProfile:true})
        }
 
        const profileExists=await profileModel.findOne({userId})
@@ -120,15 +131,22 @@ export async function updateProfile(req, res) {
       }
 
       const {fields}=req.query
+      console.log(fields)
 
-      const updatedFields=fields.trim().split(",").join(" ")
+      const profile=await redis.get(`profile:${userId}`)
+      const profileData=JSON.parse(profile)
 
-      const profileData=await profileModel.findOne({userId}).select(updatedFields)
-      if(!profileData){
-        return res.status(404).json({message:"Didnt found profile"})
+      const selectedfields=fields.split(",")
+
+      const updatedFields = {}
+
+      selectedfields.forEach((field) => {
+      if (profileData[field] !== undefined) {
+        updatedFields[field] = profileData[field]
       }
+    })
 
-      return res.status(200).json({profileData:profileData})
+      return res.status(200).json({profileData:updatedFields})
     }catch(err){
       console.log(err)
       return res.status(500).json({ message: "Something went wrong" })
