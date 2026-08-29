@@ -2,6 +2,7 @@ import roomModel from "../models/roomModel.js"
 import profileModel from "../models/profileModel.js"
 import axios from "axios"
 import FormData from "form-data"
+import redis from "../config/Redis.js"
 
 export async function createRoom(req, res) {
     try {
@@ -32,6 +33,8 @@ export async function createRoom(req, res) {
             code: roomCode,
             members: [userId]
         });
+
+        await redis.hset(`rooms:${userId}`,roomCode,JSON.stringify(createdRoom))
 
         if (!createdRoom) {
             return res.status(404).json({ message: "Room not created" })
@@ -76,10 +79,11 @@ export async function joinRoom(req, res) {
             }, { returnDocument:"after" }
         )
     }
-
-        if (!room) {
-            return res.status(404).json({ message: "Room not found" })
-        }
+    
+    if (!room) {
+        return res.status(404).json({ message: "Room not found" })
+    }
+    await redis.hset(`rooms:${roomData.userId}`,String(roomCode),JSON.stringify(room))
 
         return res.status(200).json({ message: "Joined Room Successfully" })
 
@@ -113,6 +117,8 @@ export async function leaveWaitingRoom(req,res){
         if (!updateRoom) {
             return res.status(400).json({ message: "Unable to leave room" })
         }
+
+        await redis.hset(`rooms:${updateRoom.userId}`,String(roomCode),JSON.stringify(updateRoom))
         
         return res.status(200).json({ message: "Left Waiting Room Successfully" })
 
@@ -146,6 +152,8 @@ export async function leaveRoom(req, res) {
             return res.status(400).json({ message: "Unable to leave room" })
         }
 
+        await redis.hset(`rooms:${updateRoom.userId}`,String(roomCode),JSON.stringify(updateRoom))
+
         return res.status(200).json({ message: "Left Room Successfully" })
 
     } catch (err) {
@@ -173,6 +181,8 @@ export async function removeRoom(req, res) {
         if(!delRoom){
             return res.status(404).json({message:"Cant delete the room"})
         }
+
+        await redis.hdel(`rooms:${userId}`,String(roomCode))
 
         return res.status(200).json({message:"Room deleted successfully"})
 
@@ -211,6 +221,8 @@ export async function acceptJoin(req,res){
              return res.status(402).json({message:"Cant join this user"})
         }
 
+        await redis.hset(`rooms:${userId}`,String(roomCode),JSON.stringify(enterUser))
+
         return res.status(200).json({message:"User added Successfully"})
 
     }catch(err){
@@ -245,6 +257,8 @@ export async function rejectJoin(req,res){
              return res.status(402).json({message:"Cant reject this user"})
         }
 
+        await redis.hset(`rooms:${userId}`,String(roomCode),JSON.stringify(rejectUser))
+
         return res.status(200).json({message:"Request declined Successfully"})
 
     }catch(err){
@@ -267,15 +281,36 @@ export async function getRoom(req,res) {
             return res.status(404).json({message:"Room not found"})
         }
 
-        const roomData=await roomModel.findOne({code:roomCode})
+        const redisRoom=await redis.hget(`rooms:${userId}`,String(roomCode))
 
-        if(!roomData){
-            return res.status(404).json({message:"Room Not Found"})
+        let roomData
+
+        if(redisRoom){
+            roomData=JSON.parse(redisRoom)
+        }else{
+            roomData=await roomModel.findOne({code:roomCode})
+             if(!roomData){
+                return res.status(404).json({message:"Room Not Found"})
+            }
+            await redis.hset(`rooms:${userId}`,String(roomCode),JSON.stringify(roomData))
         }
 
         const allUsers=[...roomData.members,...roomData.requestJoin]
 
-        const profileData=await profileModel.find({
+        const profileKeys=allUsers.map(id=> `profile:${id}`)
+        let profileData
+
+        profileData=await redis.mget(profileKeys)
+
+        if (profileData.length === allUsers.length && profileData.every(Boolean)) {
+
+        const parseProfile=profileData.map(profile=>JSON.parse(profile))
+
+            return res.status(200).json({roomData:roomData,currentUser:userId,profileData:parseProfile})
+        
+        }
+
+        profileData=await profileModel.find({
             userId:{
                 $in:allUsers
             }
@@ -284,6 +319,14 @@ export async function getRoom(req,res) {
         if(!profileData){
             return res.status(404).json({message:"Profile Not Found"})
         }
+
+        const profileCache={}
+
+        profileData.forEach((profile)=>{
+            profileCache[`profile:${profile.userId}`]=JSON.stringify(profile)
+        })
+
+        await redis.mset(profileCache)
 
         return res.status(200).json({roomData:roomData,currentUser:userId,profileData:profileData})
 
@@ -303,6 +346,12 @@ export async function getRoomName(req,res){
         }
 
         const roomCode=req.params.roomCode
+
+        const redisData=await redis.hget(`rooms:${userId}`,roomCode)
+
+        if(redisData){
+            return res.status(200).json({name:JSON.parse(redisData).roomName})
+        }
 
 
         if(!roomCode){
@@ -331,11 +380,26 @@ export async function getAllRooms(req,res){
             return res.status(401).json({message:"Unauthorized user"})
         }
 
+        const redisRooms=await redis.hgetall(`rooms:${userId}`)
+
+        if(Object.keys(redisRooms).length > 0) {
+            const parseRoom=Object.values(redisRooms).map(room=>JSON.parse(room))
+            return res.status(200).json({roomData:parseRoom})
+        }
+
         const getRooms=await roomModel.find({userId})
 
-        if(!getRooms){
+        if(!getRooms || getRooms.length===0){
             return res.status(404).json({message:"Cant find rooms data"})
         }
+
+        const rooms={}
+
+        getRooms.forEach(room=>{
+            rooms[String(room.code)]=JSON.stringify(room)
+        })
+
+        await redis.hset(`rooms:${userId}`,rooms)
 
         return res.status(200).json({roomData:getRooms})
 

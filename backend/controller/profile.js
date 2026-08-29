@@ -134,9 +134,10 @@ export async function updateProfile(req, res) {
       console.log(fields)
 
       const profile=await redis.get(`profile:${userId}`)
-      const profileData=JSON.parse(profile)
-
-      const selectedfields=fields.split(",")
+      if(profile){
+        const profileData=JSON.parse(profile)
+        
+        const selectedfields=fields.split(",")
 
       const updatedFields = {}
 
@@ -144,9 +145,19 @@ export async function updateProfile(req, res) {
       if (profileData[field] !== undefined) {
         updatedFields[field] = profileData[field]
       }
-    })
+    }) 
+    return res.status(200).json({profileData:updatedFields})
+  }
 
-      return res.status(200).json({profileData:updatedFields})
+  const selectedFields=fields.trim().split(",").join(" ")
+
+  const response=await profileModel.findOne({userId}).select(selectedFields)
+  if(!response){
+      return res.status(404).json({message:"Didnt found profile"})   
+  }
+
+  await redis.set(`profile:${userId}`,JSON.stringify(response))
+    return res.status(200).json({profileData:response})
     }catch(err){
       console.log(err)
       return res.status(500).json({ message: "Something went wrong" })
