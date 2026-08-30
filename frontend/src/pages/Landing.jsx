@@ -3,22 +3,39 @@ import landingImg from "../assets/landingPageBg.png";
 import landingImg2 from "../assets/landingPageBg2.png";
 import {useNavigate} from "react-router-dom"
 import NavBar from "../components/NavBar";
+import axios from "axios";
 
 export default function Landing() {
   const allBgImages = [landingImg, landingImg2];
   const [currentImg, setcurrentImg] = useState(0)
+  const [checkingauth,isCheckAuth]=useState(false)
   const navigate=useNavigate()
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setcurrentImg((prev) => { return (prev + 1) % allBgImages.length })
-    }, 4000)
-
-    return () => clearInterval(interval)
+    let interval
+    async function checkAuth(){
+      try{
+        const response= await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/auth/check`,{
+        withCredentials:true
+      })
+      if(response.data.valid===true){
+        navigate("/home")
+      }else{
+        isCheckAuth(true)
+        interval = setInterval(() => {
+          setcurrentImg((prev) => { return (prev + 1) % allBgImages.length })
+        }, 4000)
+      }
+    }catch(_){}
+  }
+  checkAuth()
+  return () => clearInterval(interval)
   }, [])
 
   return (
-    <div className="w-full h-screen overflow-hidden">
+    <div>
+
+    {checkingauth&&<div className="w-full h-screen overflow-hidden">
 
       <section className="relative w-full h-screen bg-cover bg-center">
         <NavBar></NavBar>
@@ -73,5 +90,6 @@ export default function Landing() {
         </div>
       </section>
     </div>
-  );
 }
+    </div>
+)}

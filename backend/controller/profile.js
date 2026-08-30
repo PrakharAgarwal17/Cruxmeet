@@ -131,8 +131,6 @@ export async function updateProfile(req, res) {
       }
 
       const {fields}=req.query
-      console.log(fields)
-
       const profile=await redis.get(`profile:${userId}`)
       if(profile){
         const profileData=JSON.parse(profile)
