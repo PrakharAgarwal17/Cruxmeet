@@ -1,5 +1,6 @@
 import chatModel from "../models/chatModel.js"
 import roomModel from "../models/roomModel.js"
+import redis from "../config/Redis.js"
 
 export async function sendMsg(req,res){
     try{
@@ -20,21 +21,23 @@ export async function sendMsg(req,res){
              return res.status(400).json({message: "Message is required"});
         }
 
-        const roomId=await roomModel.findOne({code:roomCode}).select("_id")
+        const room=await roomModel.findOne({code:roomCode}).select("_id")
 
-        if(!roomId){
+        if(!room){
             return res.status(404).json({message:"Cant find room"})
         }
 
         const data=await chatModel.create({
             userId:userId,
-            roomId:roomId,
+            roomId:room._id,
             message:message
         })
 
         if(!data){
             return res.status(402).json({message:"Chat wasnt stored"})
         }
+
+        await redis.del(`chat:${roomCode}:recent`)
 
         return res.status(200).json({message:"Added Chat Successfully"})
 
@@ -57,17 +60,25 @@ export async function getMsg(req,res){
             return res.status(404).json({message:"Cant find room"})
         }
 
-        const roomId=await roomModel.findOne({code:roomCode}).select("_id")
+        const room=await roomModel.findOne({code:roomCode}).select("_id")
 
-        if(!roomId){
+        if(!room){
             return res.status(404).json({message:"Cant find room"})
         }
 
-        const getAllMsg=await chatModel.find({roomId})
+        const data=await redis.get(`chat:${roomCode}:recent`)
 
-         if(!getAllMsg){
-            return res.status(402).json({message:"Chat wasnt stored"})
+        if (data) {
+            return res.status(200).json({ chatData: JSON.parse(data) })
         }
+
+        const getAllMsg=await chatModel.find({roomId:room._id}).sort({createdAt:1}).lean()
+    
+         if(getAllMsg.length===0){
+            return res.status(402).json({message:"Chat wasnt stored"})
+         }
+
+         await redis.set(`chat:${roomCode}:recent`, JSON.stringify(getAllMsg), "EX", 300)
 
         return res.status(200).json({chatData:getAllMsg})
 
@@ -90,13 +101,15 @@ export async function deleteMsgs(req,res){
             return res.status(404).json({message:"Cant find room"})
         }
         
-        const roomId=await roomModel.findOne({code:roomCode}).select("_id")
+        const room=await roomModel.findOne({code:roomCode}).select("_id")
 
-        if(!roomId){
+        if(!room){
             return res.status(404).json({message:"Cant find room"})
         }
 
-        await chatModel.deleteMany({userId,code:roomCode})
+        await chatModel.deleteMany({roomId:room._id})
+
+        await redis.del(`chat:${roomCode}:recent`)
 
         return res.status(200).json({message:"All Msgs deleted"})
     }catch(err){
