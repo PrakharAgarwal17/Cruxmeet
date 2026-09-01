@@ -4,6 +4,7 @@ import { useNavigate, useLocation,useParams } from "react-router-dom"
 import Markdown from "react-markdown"
 import { useNotification } from "../contexts/NotificationContext"
 import Notification from "../components/Notification"
+import jsPDF from "jspdf"
 
 function Summary() {
   const navigate = useNavigate()
@@ -24,16 +25,16 @@ function Summary() {
   const [previewOpen, setPreviewOpen] = useState(false)
   const {addNotification,removeNotification}=useNotification()
   const [status,setStatus]=useState(null)
-  const date=new Date(location.state.startedAt?location.state.startedAt:startedAt)
+  const date=new Date(location.state?.startedAt?location.state?.startedAt:startedAt)
 
   useEffect(() => {
-    if (location.state.state !== true) {
+    if (location.state?.state !== true) {
       navigate("*", { replace: true })
       return
     }
     async function getTranscript(){
       try{
-        if(location.state.from==="home"){
+        if(location.state?.from==="home"){
           const response=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/summary/getSummary/${params.roomCode}`,{
             withCredentials:true
           })
@@ -47,7 +48,7 @@ function Summary() {
           setDuration(response.data.summaryData.duration)
           setroomName(response.data.summaryData.roomName)
         }else{
-          const response=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/room/getTranscript/${location.state.roomCode}`,{
+          const response=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/room/getTranscript/${location.state?.roomCode}`,{
             withCredentials:true
           })
           setTranscript(response?.data?.transcript)
@@ -63,7 +64,7 @@ function Summary() {
   async function handleSave(){
     try{
       const response=await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/summary/saveSummary/${params.roomCode}`,{
-        Savedtitle:title,content:summary,SavedTranscript:transcript,duration:location.state.duration,participants:location.state.participants
+        Savedtitle:title,content:summary,SavedTranscript:transcript,duration:location.state?.duration,participants:location.state?.participants
       },{
         withCredentials:true
       })
@@ -126,8 +127,79 @@ function Summary() {
   }
 
   function handleDownloadPdf() {
+    if(!summary?.trim()){
+      addNotification("No summary to download", 400, "singleTime")
+      setStatus(400)
+      return
+    }
+    const pdf =new jsPDF({unit:"mm", format:"a4"})
+    const margin=14
+    const pageW=pdf.internal.pageSize.getWidth()
+    const pageH=pdf.internal.pageSize.getHeight()
+    const maxW=pageW-margin*2
+    let y=20
 
+    const ensureSpace = (need = 8) => {
+    if (y + need > pageH - 15) {
+      pdf.addPage()
+      y = 20
+    }
   }
+
+  pdf.setFont("helvetica", "bold")
+  pdf.setFontSize(16)
+  const titleLines = pdf.splitTextToSize(title || "Meeting Summary", maxW)
+  pdf.text(titleLines, margin, y)
+  y += titleLines.length * 8 + 4
+
+  pdf.setFont("helvetica", "normal")
+  pdf.setFontSize(10)
+  pdf.setTextColor(80)
+  const room = location.state?.roomName || roomName || "—"
+  const parts = location.state?.participants ?? participants
+  const dur = formatDuration(location.state?.duration ?? duration)
+  const when = date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "—"
+
+  const meta = [
+    `Room: ${room}`,
+    `Participants: ${parts}`,
+    `Duration: ${dur}`,
+    `Date: ${when}`,
+  ]
+  meta.forEach((line) => {
+    ensureSpace()
+    pdf.text(line, margin, y)
+    y += 6
+  })
+
+  y += 4
+  pdf.setDrawColor(200)
+  pdf.line(margin, y, pageW - margin, y)
+  y += 10
+
+  pdf.setTextColor(0)
+  pdf.setFontSize(11)
+  const body = String(summary).replace(/\r\n/g, "\n")
+  const paragraphs = body.split(/\n/)
+
+  paragraphs.forEach((para) => {
+    const lines = pdf.splitTextToSize(para || " ", maxW)
+    lines.forEach((line) => {
+      ensureSpace(7)
+      pdf.text(line, margin, y)
+      y += 6
+    })
+    y += 2
+  })
+
+  const safeName = (title || "meeting-summary")
+    .replace(/[^\w\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .slice(0, 40)
+
+  pdf.save(`${safeName || "summary"}.pdf`)
+}
 
   useEffect(()=>{
     setTimeout(()=>{
@@ -239,17 +311,17 @@ function Summary() {
             <div className="space-y-4 text-sm">
               <div>
                 <p className="text-zinc-500">Room</p>
-                <p className="text-white font-medium">{location.state.roomName||roomName || "—"}</p>
+                <p className="text-white font-medium">{location.state?.roomName||roomName || "—"}</p>
               </div>
               <div>
                 <p className="text-zinc-500">Participants</p>
                 <p className="text-white font-medium">
-                  {location.state.participants ? `${location.state.participants} Members` : participants}
+                  {location.state?.participants ? `${location.state?.participants} Members` : participants}
                 </p>
               </div>
               <div>
                 <p className="text-zinc-500">Duration</p>
-                <p className="text-white font-medium">{formatDuration(location.state.duration?location.state.duration:duration)}</p>
+                <p className="text-white font-medium">{formatDuration(location.state?.duration?location.state?.duration:duration)}</p>
               </div>
               <div>
                 <p className="text-zinc-500">Date</p>
