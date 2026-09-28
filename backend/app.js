@@ -3,7 +3,7 @@ import dotenv from "dotenv";
 import connectdb from "./config/ConnectDB.js";
 import auth from "./routes/authRoutes.js"
 import cookieParser from "cookie-parser";
-import "./config/passport.js";
+import "./config/Passport.js";
 import session from "express-session";
 import passport from "passport";
 import profile from "./routes/profileRoutes.js"
