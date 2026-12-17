@@ -79,6 +79,6 @@ app.use('/api/room',room)
 app.use('/api/chat',chat)
 app.use('/api/summary',summary)
 
-server.listen(3000,()=>{
+server.listen(process.env.PORT || 3000,()=>{
     console.log("Server is working");
 })
