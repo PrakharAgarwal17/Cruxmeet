@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import landingImg from "../assets/landingPageBg.png";
-import landingImg2 from "../assets/landingPageBg2.png";
+import landingImg2 from "../assets/LandingPageBg2.png";
 import {useNavigate} from "react-router-dom"
 import NavBar from "../components/NavBar";
 import axios from "axios";
