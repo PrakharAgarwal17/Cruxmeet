@@ -199,6 +199,7 @@ function Room() {
       })
     }
 
+    await stopScreenShare()
     localStream?.getTracks()?.forEach((t) => t.stop())
     localStreamRef.current = null
 

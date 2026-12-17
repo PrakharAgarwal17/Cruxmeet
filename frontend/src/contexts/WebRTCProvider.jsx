@@ -89,8 +89,11 @@ export default function WebRTCProvider({children}){
     const stopScreenShare=async ()=>{
         screenStream?.getTracks().forEach((t)=>t.stop())
         const cam=camTrackRef.current
-        if(cam?.readyState==="live"){
-            await peer.replaceVideoTrack(cam)
+        try{
+            if(cam?.readyState==="live") await peer.replaceVideoTrack(cam)
+        }catch(err){
+            console.warn("Could not restore camera track",err)
+        }finally{
             setisSharing(false)
             setscreenStream(null)
             socket.emit("screen-share",{
