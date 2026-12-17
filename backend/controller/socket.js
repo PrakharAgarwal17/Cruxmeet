@@ -13,6 +13,12 @@ export const socketHandler=(io)=>{
 
                 socket.join(roomCode)
 
+                for (const socketId of io.sockets.adapter.rooms.get(roomCode) || []) {
+                    if (socketId !== socket.id && io.sockets.sockets.get(socketId)?.data.isSharing) {
+                        socket.emit("screen-share", { socketId, enabled: true })
+                    }
+                }
+
                 const profile=await profileModel.findOne({userId:socket.user.id}).select("userId firstName lastName image").lean()
 
                 socket.to(roomCode).emit("userJoined",{
@@ -120,6 +126,7 @@ export const socketHandler=(io)=>{
             })
 
             socket.on("screen-share",(data)=>{
+                socket.data.isSharing=!!data.enabled
                 socket.broadcast.to(socket.user.roomCode).emit("screen-share",{
                     socketId:socket.id,
                     enabled:!!data.enabled

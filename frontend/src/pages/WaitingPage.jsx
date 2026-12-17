@@ -107,7 +107,7 @@ function WaitingRoom() {
         </p>
 
         {/* Room info card */}
-        <div className="bg-[#161719] border border-zinc-800 rounded-2xl p-5 mb-8">
+        <div className="bg-[#161719] border border-zinc-800 rounded-2xl p-4 sm:p-5 mb-8">
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs text-zinc-500">Room</p>
             <p className="text-sm text-zinc-200">{roomName}</p>
@@ -119,7 +119,7 @@ function WaitingRoom() {
         </div>
 
         {/* Camera/mic preview check */}
-        <div className="flex items-center justify-center gap-3 mb-8">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8">
           <div className="flex items-center gap-2 bg-[#161719] border border-zinc-800 rounded-full px-3.5 py-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span className="text-xs text-zinc-400">Camera ready</span>

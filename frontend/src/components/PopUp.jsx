@@ -64,7 +64,7 @@ function PopUp() {
 
       <div className="absolute -bottom-20 -left-20 w-60 h-60 rounded-full bg-black/60 blur-3xl pointer-events-none"></div>
 
-      <div className="relative px-8 py-8">
+      <div className="relative px-5 py-6 sm:px-8 sm:py-8">
 
         <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-7">
           <svg
@@ -91,7 +91,7 @@ function PopUp() {
           {data.description}
         </p>
 
-        <div className="mt-10 flex gap-4">
+        <div className="mt-8 flex flex-col gap-3 min-[400px]:flex-row sm:mt-10 sm:gap-4">
 
           <button
             onClick={() => closePopUp()}

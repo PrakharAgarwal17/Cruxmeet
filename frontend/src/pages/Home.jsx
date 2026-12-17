@@ -98,13 +98,13 @@ function Home() {
   }, [status])
 
   return (
-    <div className="min-h-screen bg-[#0E0F11] px-4 py-10 pt-24 md:px-10">
+    <div className="min-h-screen bg-[#0E0F11] px-4 py-8 pt-28 sm:px-6 sm:py-10 md:px-10 md:pt-32">
       <div className="max-w-5xl mx-auto">
         <NavBar></NavBar>
         {status && <Notification></Notification>}
         {popUp && <PopUp></PopUp>}
         {/* Top Bar */}
-        <div className="flex items-center justify-between mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 mb-8 sm:mb-10">
           <div className="flex items-center gap-4">
             <button className="relative w-15 h-15 rounded-full bg-zinc-800 border hover:cursor-pointer border-zinc-700 hover:border-zinc-500 flex items-center justify-center overflow-hidden transition-colors flex-shrink-0" onClick={()=>navigate("/profile",{
               state:{
@@ -115,11 +115,11 @@ function Home() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>}
             </button>
-            <h1 className="text-3xl font-semibold text-white tracking-tight">{profileData?`Hi, ${profileData.firstName }`:`Home`}</h1>
+            <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">{profileData?`Hi, ${profileData.firstName }`:`Home`}</h1>
           </div>
 
-          <div className="flex items-center gap-4">
-            <button className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 transition-all duration-200 active:scale-95 text-white text-sm font-medium px-6 py-3 rounded-2xl shadow-lg shadow-indigo-500/30"
+          <div className="flex flex-col min-[420px]:flex-row sm:items-center gap-3 sm:gap-4">
+            <button className="flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 transition-all duration-200 active:scale-95 text-white text-sm font-medium px-4 sm:px-6 py-3 rounded-2xl shadow-lg shadow-indigo-500/30"
               onClick={() => { navigate('/createRoom') }}>
               <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -127,7 +127,7 @@ function Home() {
               Host New Meeting
             </button>
 
-            <button className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-zinc-600 transition-all duration-200 active:scale-95 text-white text-sm font-medium px-6 py-3 rounded-2xl" onClick={() => navigate('/joinRoom')}>
+            <button className="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-zinc-600 transition-all duration-200 active:scale-95 text-white text-sm font-medium px-4 sm:px-6 py-3 rounded-2xl" onClick={() => navigate('/joinRoom')}>
               <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276L20 10V18H4V6L8.553 3.724 12 6" />
               </svg>
@@ -152,8 +152,8 @@ function Home() {
 
             {roomData.length === 0 ? <p className="text-sm font-semibold text-zinc-300 text-center p-10">Ongoing rooms Created By You can be seen here</p> : roomData.map((data, idx) => {
               let createdAt = new Date(data.startedAt)
-              return <div key={idx} className="group bg-[#161719] border border-zinc-800 hover:border-zinc-600 rounded-3xl p-6 flex items-center justify-between transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/50">
-                <div className="flex items-center gap-5">
+              return <div key={idx} className="group bg-[#161719] border border-zinc-800 hover:border-zinc-600 rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all duration-300 hover:shadow-2xl hover:shadow-black/50">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-5">
                   <div className="relative w-14 h-12 bg-[#1C2521] border border-emerald-900/60 rounded-2xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:rotate-3">
                     <div className="flex gap-1">
                       <div className="w-4 h-4 rounded-full bg-emerald-900/70 border border-emerald-700"></div>
@@ -162,9 +162,9 @@ function Home() {
                     <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 bg-emerald-400 rounded-full ring-2 ring-emerald-400/40 animate-pulse"></span>
                   </div>
 
-                  <div className="transition-all duration-300">
-                    <p className="text-[15px] font-medium text-white mb-1 group-hover:text-indigo-300 transition-colors">{data.roomName}</p>
-                    <p className="text-xs text-zinc-500">Created on: {createdAt.toLocaleString("en-IN", {
+                  <div className="min-w-0 transition-all duration-300">
+                    <p className="text-[15px] font-medium text-white mb-1 group-hover:text-indigo-300 transition-colors break-words">{data.roomName}</p>
+                    <p className="text-xs text-zinc-500 break-words">Created on: {createdAt.toLocaleString("en-IN", {
                       day: "numeric",
                       month: "long",
                       year: "numeric"
@@ -172,7 +172,7 @@ function Home() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-end gap-3">
                   <button className="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 hover:text-white flex gap-2 px-6 items-center py-2.5 rounded-2xl text-sm font-medium transition-all active:scale-95"
                   onClick={()=>handleRejoin(data.code)}>
                     Rejoin

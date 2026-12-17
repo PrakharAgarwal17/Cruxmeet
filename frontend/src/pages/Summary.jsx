@@ -208,12 +208,12 @@ function Summary() {
   },[status])
 
   return (
-    <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center px-4 py-6 relative">
-      <div className="w-full max-w-5xl bg-[#161719] border border-white/10 rounded-3xl p-6 flex flex-col gap-5">
+    <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center px-3 py-4 sm:px-4 sm:py-6 relative">
+      <div className="w-full max-w-5xl bg-[#161719] border border-white/10 rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col gap-5">
       {status && <Notification></Notification>}
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
               {editingTitle ? (
@@ -280,12 +280,12 @@ function Summary() {
           <div className="lg:col-span-3 bg-[#1D1E22] border border-white/10 rounded-2xl p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-white">Transcript</h2>
-              <span className="text-xs px-3 py-1 rounded-full bg-zinc-700 text-zinc-300">
+              <span className="text-[10px] sm:text-xs px-2 sm:px-3 py-1 rounded-full bg-zinc-700 text-zinc-300">
                 Saved from meeting
               </span>
             </div>
 
-            <div className="h-[340px] overflow-y-auto pr-2 space-y-3">
+            <div className="h-[min(45vh,340px)] min-h-48 overflow-y-auto pr-2 space-y-3">
               {transcript.length === 0 ? (
                 <p className="text-zinc-500 text-sm">
                   No transcript available for this meeting.

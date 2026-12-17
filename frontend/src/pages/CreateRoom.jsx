@@ -54,7 +54,7 @@ function CreateRoom() {
         </div>
 
         {/* Card */}
-        <div className="bg-[#161719] border border-zinc-800 rounded-3xl p-7 shadow-xl">
+        <div className="bg-[#161719] border border-zinc-800 rounded-3xl p-5 sm:p-7 shadow-xl">
           <form className="space-y-5" onSubmit={handleSubmit}>
 
             {/* Room Name */}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-function VideoCard({ stream, name, isYou,profilePhoto,Mic,Video }) {
+function VideoCard({ stream, name, isYou,profilePhoto,Mic,Video,isScreenShare=false,className="" }) {
     const videoRef = useRef(null);
 
     useEffect(() => {
@@ -9,7 +9,7 @@ function VideoCard({ stream, name, isYou,profilePhoto,Mic,Video }) {
         }
     }, [stream]);
     return (
-        <div className="relative bg-[#161719] border border-white/[0.06] rounded-2xl overflow-hidden aspect-video">
+        <div className={`relative bg-[#161719] border border-white/[0.06] rounded-2xl overflow-hidden ${isScreenShare ? "aspect-auto" : isYou ? "aspect-square" : "aspect-video"} ${className}`}>
 
             {stream ? (
                 <video
@@ -17,7 +17,7 @@ function VideoCard({ stream, name, isYou,profilePhoto,Mic,Video }) {
                     autoPlay
                     playsInline
                     muted={isYou}
-                    className="w-full h-full object-cover"
+                    className={`w-full h-full ${isScreenShare ? "object-contain" : "object-cover"} ${isYou && !isScreenShare ? "-scale-x-100" : ""}`}
                 />
             ) : <div className="w-full h-full flex items-center justify-center bg-zinc-900">
                     <img src={profilePhoto} className="h-20 w-20 object-cover rounded-4xl" alt="" />

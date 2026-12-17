@@ -137,7 +137,7 @@ function Profile() {
   },[status])
 
   return (
-    <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center px-4 py-24 sm:py-12">
       {status && <Notification></Notification>}
       <div className="w-full max-w-xl">
 
@@ -150,7 +150,7 @@ function Profile() {
         </div>
 
         {/* Card */}
-        <div className="bg-[#161719] border border-zinc-800 rounded-2xl p-8 shadow-xl">
+        <div className="bg-[#161719] border border-zinc-800 rounded-2xl p-5 sm:p-8 shadow-xl">
           <form className="space-y-6" onSubmit={handleSubmit}>
 
             {/* Profile Image */}
@@ -222,7 +222,7 @@ function Profile() {
             </div>
 
             {/* First Name + Last Name */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label
                   htmlFor="firstName"
@@ -323,11 +323,11 @@ function Profile() {
             </div>
 
             {/* Submit */}
-            <div className='flex'>
+            <div className='flex gap-2'>
              <button
               onClick={()=>navigate(-1)}
               type="submit"
-              className="w-1/3 hover:cursor-pointer flex justify-center bg-[#1D1E21] gap-2 border border-zinc-700 rounded-lg px-1.5 py-2.5 text-sm mt-2 mr-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+              className="w-2/5 sm:w-1/3 hover:cursor-pointer flex justify-center bg-[#1D1E21] gap-2 border border-zinc-700 rounded-lg px-1.5 py-2.5 text-sm mt-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
               >
                 <img src={`${returnSVG}`} className='w-5 h-5'/>
               Return

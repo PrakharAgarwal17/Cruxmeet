@@ -29,8 +29,8 @@ function Rejoin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center p-5">
-      <div className="w-full max-w-md bg-[#161719] border border-white/10 rounded-3xl p-8">
+    <div className="min-h-screen bg-[#0E0F11] flex items-center justify-center p-4 sm:p-5">
+      <div className="w-full max-w-md bg-[#161719] border border-white/10 rounded-3xl p-5 sm:p-8">
 
         <div className="flex justify-center mb-6">
           <div className="w-20 h-20 rounded-full bg-indigo-500/20 flex items-center justify-center">

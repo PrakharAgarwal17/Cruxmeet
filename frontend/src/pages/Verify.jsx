@@ -54,7 +54,7 @@ function Verify() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center px-4"
+      className="min-h-screen flex items-center justify-center bg-cover bg-center px-4 py-20 sm:py-8"
       style={{
         backgroundImage: `url(${meetingBg})`,
       }}
@@ -65,10 +65,10 @@ function Verify() {
       {status && <Notification></Notification>}
 
 
-      <div className="w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl" style={{ backgroundImage: `url(${ChatBg})` }}>
+      <div className="w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-5 sm:p-8 shadow-2xl" style={{ backgroundImage: `url(${ChatBg})` }}>
 
 
-        <h1 className="text-4xl font-bold text-center mb-2 text-violet-300">
+        <h1 className="text-3xl sm:text-4xl font-bold text-center mb-2 text-violet-300">
           Verify OTP
         </h1>
 

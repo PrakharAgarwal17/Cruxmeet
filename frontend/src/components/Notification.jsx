@@ -9,7 +9,7 @@ function Notification() {
         data.type === "singleTime" ? (
           <div
             key={idx}
-            className="fixed top-20 right-4 z-50 w-[50vw] max-w-sm rounded-xl bg-white shadow-xl overflow-hidden animate-slideInOut"
+            className="fixed top-20 right-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white shadow-xl overflow-hidden animate-slideInOut"
           >
             <p className="text-center font-medium text-slate-900 px-4 py-3">
               {data.message}
