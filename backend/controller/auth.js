@@ -34,11 +34,15 @@ export async function SignIn(req, res) {
     if (rememberMe) {
       res.cookie("token", token, {
         httpOnly: true,
+  secure: true,
+  sameSite: "none",
         maxAge: 30 * 24 * 60 * 60 * 1000,
       });
     } else {
       res.cookie("token", token, {
         httpOnly: true,
+  secure: true,
+  sameSite: "none",
       });
     }
     return res.status(200).json({ message: "Sign in successful",profileStatus: searchEmail.existingProfile });
@@ -182,12 +186,16 @@ export async function VerifyOtp(req, res) {
     if (data.rememberMe) {
       res.cookie("token", token, {
         httpOnly: true,
+  secure: true,
+  sameSite: "none",
         maxAge: 24 * 30 * 60 * 60 * 1000,
       });
       
     } else {
       res.cookie("token", token, {
         httpOnly: true,
+  secure: true,
+  sameSite: "none",
       });
     }
     OtpStorage.delete(email);
@@ -202,6 +210,8 @@ export function SignOut(req, res) {
   try {
     const logout = res.cookie("token", "", {
       httpOnly: true,
+  secure: true,
+  sameSite: "none",
       sameSite: "strict",
       maxAge: 0,
     });
@@ -226,7 +236,9 @@ export const googleSuccess = async (req, res) => {
     const token=jwt.sign({id:user._id},process.env.JWT_PASS_KEY)
 
     res.cookie("token",token,{
-      httpOnly:true,
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
     })
     return res.redirect(`${process.env.FRONTEND_URL}/profile`)
   } catch (error) {
