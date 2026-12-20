@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import NavBar from "../components/NavBar";
+import { useAuth } from "../contexts/AuthContext";
 
 import { useNotification } from "../contexts/NotificationContext";
 import Notification from "../components/Notification";
@@ -14,6 +15,7 @@ function SignIn() {
   const [rememberMe, setrememberMe] = useState(false)
   const [status,setStatus]=useState('')
   const navigate=useNavigate()
+  const { refreshAuth } = useAuth()
 
   const {addNotification}=useNotification()
   const {removeNotification}=useNotification()
@@ -27,6 +29,18 @@ function SignIn() {
           withCredentials:true
          })
          if(response.status===200){
+          const authenticated = await refreshAuth()
+          if (authenticated !== true) {
+            setStatus(500)
+            addNotification(
+              authenticated === false
+                ? "Login succeeded, but the session cookie was not received. Check browser cookie settings and try again."
+                : "Login succeeded, but the server could not verify your session. Please retry.",
+              500,
+              "singleTime"
+            )
+            return
+          }
           setStatus(200)
           addNotification(response.data.message,200,"singleTime")
           if(response.data.profileStatus===true){
@@ -40,7 +54,7 @@ function SignIn() {
           }
          }
        }catch(err){
-        setStatus(err.response.status)
+        setStatus(err.response?.status || 500)
         const message = err.response?.data?.message || "Something went wrong"
         const code = err.response?.status || 500
         addNotification(message,code,"singleTime")

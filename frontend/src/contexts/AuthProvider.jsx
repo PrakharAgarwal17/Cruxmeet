@@ -1,37 +1,51 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import axios from "axios"
 import { authContext } from "./AuthContext"
 
 
 function AuthProvider({ children }) {
-    const [isauth, setisAuth] = useState(false)
+    const [isauth, setisAuth] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [authError, setAuthError] = useState(false)
+    const requestId = useRef(0)
     
-    useEffect(() => {
-        
-        const checkAuth = async () => {
-            try {
-                const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/auth/check`, {
-                    withCredentials: true
-                })
+    const checkAuth = useCallback(async () => {
+        const currentRequestId = ++requestId.current
+        setLoading(true)
+        setAuthError(false)
+        try {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/auth/check`, {
+                withCredentials: true
+            })
 
-                setisAuth(response.data.valid)
-
-            } catch (err) {
-                if(err.response?.status===401){
-                    setisAuth(false)
-                }else{
-                    console.log(err)
-                }
-            }finally {
-                setLoading(false) 
+            const valid = response.data?.valid === true
+            if (currentRequestId === requestId.current) {
+                setisAuth(valid)
+            }
+            return valid
+        } catch (err) {
+            const status = err.response?.status
+            const unauthorized = status === 401
+            if (currentRequestId === requestId.current && unauthorized) {
+                setisAuth(false)
+            } else if (currentRequestId === requestId.current) {
+                setAuthError(true)
+                console.error("Auth check failed:", err.response?.data || err.message)
+            }
+            return unauthorized ? false : null
+        } finally {
+            if (currentRequestId === requestId.current) {
+                setLoading(false)
             }
         }
-        checkAuth()
-    },[])
+    }, [])
 
-        return (
-        <authContext.Provider value={{ isauth,loading }}>
+    useEffect(() => {
+        checkAuth()
+    }, [checkAuth])
+
+    return (
+        <authContext.Provider value={{ isauth, loading, authError, refreshAuth: checkAuth }}>
             {children}
         </authContext.Provider>
     )

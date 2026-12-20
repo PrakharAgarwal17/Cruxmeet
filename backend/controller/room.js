@@ -274,42 +274,32 @@ export async function getRoom(req,res) {
         if(!userId){
             return res.status(401).json({ message: "Unauthorized user" })
         }
-
+        
         const roomCode=req.params.roomCode
-
+        
         if(!roomCode){
             return res.status(404).json({message:"Room not found"})
         }
-
+        
         const redisRoom=await redis.hget(`rooms:${userId}`,String(roomCode))
-
+        
         let roomData
-
+        
         if(redisRoom){
             roomData=JSON.parse(redisRoom)
         }else{
             roomData=await roomModel.findOne({code:roomCode})
-             if(!roomData){
+            if(!roomData){
                 return res.status(404).json({message:"Room Not Found"})
             }
             await redis.hset(`rooms:${userId}`,String(roomCode),JSON.stringify(roomData))
         }
-
+        
         const allUsers=[...roomData.members,...roomData.requestJoin]
 
         const profileKeys=allUsers.map(id=> `profile:${id}`)
         let profileData
-
-        profileData=await redis.mget(profileKeys)
-
-        if (profileData.length === allUsers.length && profileData.every(Boolean)) {
-
-        const parseProfile=profileData.map(profile=>JSON.parse(profile))
-
-            return res.status(200).json({roomData:roomData,currentUser:userId,profileData:parseProfile})
         
-        }
-
         profileData=await profileModel.find({
             userId:{
                 $in:allUsers
@@ -326,7 +316,6 @@ export async function getRoom(req,res) {
             profileCache[`profile:${profile.userId}`]=JSON.stringify(profile)
         })
 
-        await redis.mset(profileCache)
 
         return res.status(200).json({roomData:roomData,currentUser:userId,profileData:profileData})
 
@@ -386,11 +375,9 @@ export async function getAllRooms(req,res){
             const parseRoom=Object.values(redisRooms).map(room=>JSON.parse(room))
             return res.status(200).json({roomData:parseRoom})
         }
-
         const getRooms=await roomModel.find({userId})
-
         if(!getRooms || getRooms.length===0){
-            return res.status(404).json({message:"Cant find rooms data"})
+            return res.status(200).json({message:"Cant find rooms data"})
         }
 
         const rooms={}

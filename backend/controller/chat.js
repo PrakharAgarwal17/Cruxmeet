@@ -75,7 +75,7 @@ export async function getMsg(req,res){
         const getAllMsg=await chatModel.find({roomId:room._id}).sort({createdAt:1}).lean()
     
          if(getAllMsg.length===0){
-            return res.status(402).json({message:"Chat wasnt stored"})
+            return res.status(200).json({message:"Chat wasnt stored"})
          }
 
          await redis.set(`chat:${roomCode}:recent`, JSON.stringify(getAllMsg), "EX", 300)

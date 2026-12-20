@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import NavBar from "../components/NavBar";
+import { useAuth } from "../contexts/AuthContext";
 
 import { useNotification } from "../contexts/NotificationContext";
 import Notification from "../components/Notification";
@@ -19,6 +20,7 @@ function Verify() {
     const {removeNotification}=useNotification()
 
   const navigate = useNavigate()
+  const { refreshAuth } = useAuth()
 
   async function submitHandler(e) {
     e.preventDefault()
@@ -27,6 +29,18 @@ function Verify() {
         withCredentials:true
       });
       if(response.status===200){
+          const authenticated = await refreshAuth()
+          if (authenticated !== true) {
+            setStatus(500)
+            addNotification(
+              authenticated === false
+                ? "Account was verified, but the session cookie was not received. Please sign in again."
+                : "Account was verified, but the server could not confirm your session. Please retry.",
+              500,
+              "singleTime"
+            )
+            return
+          }
           setStatus(200)
           addNotification(response.data.message,200,"singleTime")
           setTimeout(()=>{

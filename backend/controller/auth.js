@@ -208,13 +208,7 @@ export async function VerifyOtp(req, res) {
 
 export function SignOut(req, res) {
   try {
-    const logout = res.cookie("token", "", {
-      httpOnly: true,
-  secure: true,
-  sameSite: "none",
-      sameSite: "strict",
-      maxAge: 0,
-    });
+    const logout = res.clearCookie("token")
 
     if (!logout) {
       return res.status(500).json({ message: "not logout" });

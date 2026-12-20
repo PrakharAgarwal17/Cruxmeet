@@ -24,7 +24,9 @@ function Home() {
           withCredentials: true
         })
         if (recievedData.status === 200) {
-          setroomData(recievedData.data.roomData)
+          if(recievedData.data.length!==0){
+            setroomData(recievedData.data.roomData)
+          }
         }
         const recievedSummary=await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/summary/getAllSummary`,{
           withCredentials:true
@@ -49,7 +51,6 @@ function Home() {
 
   async function handleDeleteSummary(roomCode){
     try{
-      console.log("Hey")
       await axios.delete(`${import.meta.env.VITE_BACKEND_URL}/api/summary/deleteSummary/${roomCode}`,{
         withCredentials:true
       })
@@ -73,9 +74,6 @@ function Home() {
     }
   }
 
-  useEffect(()=>{
-    console.log(profileData)
-  },[profileData])
 
   async function handleRejoin(roomCode){
     try{

@@ -95,7 +95,16 @@ function Room() {
               isOwner: profile.userId === rooms.userId
             }
           })
-          
+          const userExists=rooms.members.find((memberId)=>{
+              return memberId===You
+          })
+
+          if(!userExists){
+            addNotification("You are not a member of the room", 200, "singleTime")
+            setStatus(200)
+            navigate(`/waiting/${roomCode}`)
+          }
+
           const members = rooms.members.map((memberId) => {
             return updatedProfiles.find((profile) => profile.userId === memberId)
           })
@@ -115,8 +124,9 @@ function Room() {
           setstartetAt(response.data.roomData.startedAt)
           setjoinedAt(Date.now())
           if(chat.status===200){
-            const updatedChat=chat.data.chatData.map((message)=>{
-              const data=updatedProfiles.find((profile)=>profile.userId===message.userId)
+            if(chat.data.length!==0){
+              const updatedChat=chat.data.chatData.map((message)=>{
+                const data=updatedProfiles.find((profile)=>profile.userId===message.userId)
               return{
                 msg:message?.message,
                 userId:message?.userId,
@@ -128,8 +138,14 @@ function Room() {
             setallMessages(updatedChat)
           }
         }
+        }
       } catch (err) {
-        addNotification(err.response.data.message, err.response.status, "singleTime")
+        console.log(err.response?.data?.message)
+        if(err.status===404){
+          navigate(-1)
+        }
+
+        addNotification(err.response?.data?.message, err?.status, "singleTime")
       }
     }
     getRoomData()
@@ -139,6 +155,10 @@ function Room() {
     profileRef.current=profile
     console.log(profileRef.current)
   },[profile])
+
+  useEffect(()=>{
+    console.log(roomData)
+  },[roomData])
 
   const handleAcceptReq = async (enteredUser) => {
     try {
@@ -178,6 +198,7 @@ function Room() {
       
     } catch (err) {
       addNotification(err.response.data.message, err.response.status, "singleTime")
+      setStatus(err.response?.status)
     }
   }
 
