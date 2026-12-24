@@ -377,7 +377,7 @@ export async function getAllRooms(req,res){
         }
         const getRooms=await roomModel.find({userId})
         if(!getRooms || getRooms.length===0){
-            return res.status(200).json({message:"Cant find rooms data"})
+            return res.status(200).json({roomData:[]})
         }
 
         const rooms={}

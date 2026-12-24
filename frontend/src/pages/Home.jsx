@@ -143,7 +143,7 @@ function Home() {
             </div>
             <p className="text-sm font-semibold text-zinc-300 tracking-wide">ONGOING MEETINGS</p>
             <span className="text-xs text-zinc-500">•</span>
-            <span className="text-xs font-medium text-emerald-400">{roomData.length} LIVE</span>
+            <span className="text-xs font-medium text-emerald-400">{roomData.length===0?0:roomData.length} LIVE</span>
           </div>
 
           <div className="space-y-4">

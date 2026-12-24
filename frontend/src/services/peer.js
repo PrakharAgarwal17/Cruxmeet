@@ -148,9 +148,9 @@ class PeerService{
     async replaceVideoTrack(track){
         for(const [,pc] of this.peers){
             const sender=pc.getSenders().find((s)=>s.track?.kind==="video")
-            if(sender){
-                await sender.replaceTrack(track)
-            }
+                || pc.getTransceivers().find((transceiver)=>transceiver.receiver?.track?.kind==="video")?.sender
+            if(sender) await sender.replaceTrack(track)
+            else if(track) pc.addTrack(track)
         }
     }
 

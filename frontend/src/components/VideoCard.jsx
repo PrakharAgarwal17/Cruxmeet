@@ -2,16 +2,17 @@ import { useEffect, useRef } from "react";
 
 function VideoCard({ stream, name, isYou,profilePhoto,Mic,Video,isScreenShare=false,className="" }) {
     const videoRef = useRef(null);
+    const cameraOff = !isScreenShare && Video === false;
 
     useEffect(() => {
         if (videoRef.current && stream) {
             videoRef.current.srcObject = stream;
         }
-    }, [stream]);
+    }, [stream, cameraOff]);
     return (
-        <div className={`relative bg-[#161719] border border-white/[0.06] rounded-2xl overflow-hidden ${isScreenShare ? "aspect-auto" : isYou ? "aspect-square" : "aspect-video"} ${className}`}>
+        <div className={`relative bg-[#161719] border border-white/[0.06] rounded-2xl overflow-hidden ${isScreenShare ? "aspect-auto" : "aspect-video"} ${className}`}>
 
-            {stream ? (
+            {stream && !cameraOff ? (
                 <video
                     ref={videoRef}
                     autoPlay
@@ -19,8 +20,14 @@ function VideoCard({ stream, name, isYou,profilePhoto,Mic,Video,isScreenShare=fa
                     muted={isYou}
                     className={`w-full h-full ${isScreenShare ? "object-contain" : "object-cover"} ${isYou && !isScreenShare ? "-scale-x-100" : ""}`}
                 />
-            ) : <div className="w-full h-full flex items-center justify-center bg-zinc-900">
-                    <img src={profilePhoto} className="h-20 w-20 object-cover rounded-4xl" alt="" />
+            ) : <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
+                    {profilePhoto ? (
+                        <img src={profilePhoto} className="h-20 w-20 object-cover rounded-full" alt={`${name} profile`} />
+                    ) : (
+                        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-zinc-700 text-xl font-semibold text-white">
+                            {name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?"}
+                        </div>
+                    )}
                 </div>
         }
           {  Mic===false&& (

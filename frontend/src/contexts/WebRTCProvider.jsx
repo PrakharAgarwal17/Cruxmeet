@@ -18,15 +18,41 @@ export default function WebRTCProvider({children}){
             localStream.getTracks().forEach((t) => t.stop())
             setLocalStream(null)
         }
-        const stream=await navigator.mediaDevices.getUserMedia({
-            video:true,
-            audio:true
-        })
+        let stream
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        } catch (videoError) {
+            // A busy/denied camera should not prevent joining with audio.
+            stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true })
+        }
         setLocalStream(stream)
         return stream
     }
 
-    const addParticipants=(socketId,userId)=>{
+    const startCamera = async () => {
+        const cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+        const cameraTrack = cameraStream.getVideoTracks()[0]
+        if (!cameraTrack) return null
+
+        const currentTracks = (localStream?.getTracks() || []).filter((track) => track.kind !== "video" && track.readyState === "live")
+        const nextStream = new MediaStream([...currentTracks, cameraTrack])
+        if (!isSharing) await peer.replaceVideoTrack(cameraTrack)
+        camTrackRef.current = cameraTrack
+        setLocalStream(nextStream)
+        return nextStream
+    }
+
+    const stopCamera = async () => {
+        const cameraTrack = localStream?.getVideoTracks()[0]
+        if (!cameraTrack) return
+        if (!isSharing) await peer.replaceVideoTrack(null)
+        const remainingTracks = localStream.getTracks().filter((track) => track !== cameraTrack)
+        setLocalStream(new MediaStream(remainingTracks))
+        cameraTrack.stop()
+        if (camTrackRef.current === cameraTrack) camTrackRef.current = null
+    }
+
+    const addParticipants=(socketId,userId,video=true)=>{
         setParticipants(prev=>{
         if(prev.some(p=>p.socketId===socketId))
             return prev;
@@ -38,7 +64,7 @@ export default function WebRTCProvider({children}){
             return [...filtered,{socketId,
                 userId,
                 stream:null,
-                video:true,
+                video:video !== false,
                 audio:true,
                 isSharing:false
             }];
@@ -91,6 +117,7 @@ export default function WebRTCProvider({children}){
         const cam=camTrackRef.current
         try{
             if(cam?.readyState==="live") await peer.replaceVideoTrack(cam)
+            else await peer.replaceVideoTrack(null)
         }catch(err){
             console.warn("Could not restore camera track",err)
         }finally{
@@ -102,7 +129,7 @@ export default function WebRTCProvider({children}){
         }
     }
 
-    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,screenStream,startScreenShare,stopScreenShare,userMedia,addParticipants,removeParticipants,updateParticipants,updateYourMedia,updateParticipantsMedia}}>
+    return (<WebRTCContext.Provider value={{localStream,participants,isSharing,screenStream,startScreenShare,stopScreenShare,userMedia,startCamera,stopCamera,addParticipants,removeParticipants,updateParticipants,updateYourMedia,updateParticipantsMedia}}>
         {children}
         </WebRTCContext.Provider>)
 }

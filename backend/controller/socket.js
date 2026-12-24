@@ -6,10 +6,12 @@ export const socketHandler=(io)=>{
     try{
         io.on("connection",(socket)=>{
             socket.join(`user:${socket.user.id}`);
+            socket.data.videoEnabled = false
 
             socket.on("joinRoom",async (roomData)=>{
                 const roomCode=roomData.roomCode
                 socket.user.roomCode=roomCode
+                socket.data.videoEnabled = roomData.video === true
 
                 socket.join(roomCode)
 
@@ -28,6 +30,7 @@ export const socketHandler=(io)=>{
                     firstName: profile?.firstName,
                     lastName: profile?.lastName,
                     image: profile?.image,
+                    video: socket.data.videoEnabled,
                 })
             })
             
@@ -36,7 +39,8 @@ export const socketHandler=(io)=>{
                     userId:socket.user.id,
                     from:socket.id,
                     offer:data.offer,
-                    to:data.to 
+                    to:data.to,
+                    video:socket.data.videoEnabled
                 })
             })
 
@@ -103,9 +107,10 @@ export const socketHandler=(io)=>{
                 })
             })
             socket.on("video-media-change",(data)=>{
-                socket.emit("video-media-change",{
+                socket.data.videoEnabled = data.enabled === true
+                socket.broadcast.to(socket.user.roomCode).emit("video-media-change",{
                     socketId:socket.id,
-                    enabled:data.enabled
+                    enabled:socket.data.videoEnabled
                 })
             })
             socket.on("left-room",(data)=>{

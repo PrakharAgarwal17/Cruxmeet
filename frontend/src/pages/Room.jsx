@@ -27,12 +27,13 @@ function Room() {
   const [status, setStatus] = useState('')
   const { roomCode } = useParams()
   const { addNotification, removeNotification } = useNotification()
-  const {localStream,participants,userMedia,isSharing,screenStream,startScreenShare,stopScreenShare,addParticipants,updateParticipants,removeParticipants,updateYourMedia,updateParticipantsMedia}=useRTC()
+  const {localStream,participants,userMedia,startCamera,stopCamera,isSharing,screenStream,startScreenShare,stopScreenShare,addParticipants,updateParticipants,removeParticipants,updateYourMedia,updateParticipantsMedia}=useRTC()
   const navigate=useNavigate()
 
   const localStreamRef=useRef()
   const profileRef=useRef()
   const recorderRef=useRef(null)
+  const joinedRoomRef=useRef(null)
 
   const handleCopy = () => {
     try {
@@ -55,7 +56,15 @@ function Room() {
 
   useEffect(()=>{
       localStreamRef.current=localStream
-  },[localStream])
+      if (!localStream) return
+
+      const videoTrack = localStream.getVideoTracks()[0]
+      const enabled = Boolean(videoTrack?.enabled && videoTrack.readyState === "live")
+      setVideoOn(enabled)
+      if (socket.connected && joinedRoomRef.current === roomCode) {
+        socket.emit("video-media-change", { enabled })
+      }
+  },[localStream,roomCode])
 
   useEffect(()=>{
     const handleRejoin=()=>{
@@ -248,10 +257,16 @@ function Room() {
   
   
   useEffect(() => {
-    socket.connect()
-    socket.emit("joinRoom", {
-      roomCode: roomCode
-    })
+    const joinRoom = () => {
+      const videoTrack = localStreamRef.current?.getVideoTracks()[0]
+      socket.emit("joinRoom", {
+        roomCode,
+        video: Boolean(videoTrack?.enabled && videoTrack.readyState === "live")
+      })
+      joinedRoomRef.current = roomCode
+    }
+
+    socket.on("connect", joinRoom)
 
     const handleUserJoined=async (data) => {
       const userData = profileRef.current.find((element) => element.userId === data.userId)
@@ -295,7 +310,7 @@ function Room() {
         }
       })
 
-      addParticipants(data.socketId,data.userId)
+      addParticipants(data.socketId,data.userId,data.video)
       if (!peer.peers.has(data.socketId)) {
           await peer.createPeer(data.socketId,(remoteStream) => {
               updateParticipants(data.socketId, remoteStream);
@@ -304,9 +319,10 @@ function Room() {
 
       let stream = localStreamRef.current;
       if (!stream) {
-          stream = await userMedia();
+          try { stream = await userMedia(); }
+          catch (err) { console.warn("Local media unavailable; joining without media:", err.message); }
       }
-      await peer.sendStream(data.socketId,stream)
+      if (stream) await peer.sendStream(data.socketId,stream)
       const offer=await peer.getOffer(data.socketId)
       socket.emit("user-call",{
         to:data.socketId,
@@ -315,7 +331,7 @@ function Room() {
     })
 
     socket.on("incoming-call",async (data)=>{
-        addParticipants(data.from,data.userId)
+        addParticipants(data.from,data.userId,data.video)
         console.log('incoming')
         if (!peer.peers.has(data.from)) {
           await peer.createPeer(data.from,(remoteStream) => {
@@ -424,7 +440,15 @@ function Room() {
 
     socket.on("recieve-msg",handleRecieveMsg)
 
+    if (socket.connected) {
+      joinRoom()
+    } else {
+      socket.connect()
+    }
+
     return ()=>{
+      socket.off("connect", joinRoom)
+      if (joinedRoomRef.current === roomCode) joinedRoomRef.current=null
       socket.off("incoming-call")
       socket.off("peer-negotiation-needed")
       socket.off("peer-negotiation-done")
@@ -517,44 +541,20 @@ function Room() {
     }
   }
 
-  const requestVideo=async ()=>{
-    try{
-      if(navigator.permissions){
-        const status=await navigator.permissions.query({name:"camera"})
-        if(status.state==="denied"){
-          addNotification("Video Blocked",404,"singleTime")
-          return null;
-        }
-        const stream=await userMedia()
-        return stream
-      }
-    }catch(err){
-      console.log(err)
-      return null
-    }
-  }
-
   const handleVideo=async()=>{
     try{
-      if(!localStream){
-        const stream=await requestVideo()
-        if(!stream) return
-        for(const [socketId] of peer.peers){
-          await peer.sendStream(socketId,stream)
-        }
-        setVideoOn(true)
-        socket.emit("video-media-change",{enabled:true})
+      const track=localStream?.getVideoTracks()[0]
+      if(track?.readyState === "live"){
+        await stopCamera()
+        setVideoOn(false)
+        socket.emit("video-media-change",{enabled:false})
         return
       }
-      const track=localStream.getVideoTracks()[0]
-      if(!track) return
-      track.enabled=!track.enabled
-      updateParticipantsMedia(myUserId,{
-        video:track.enabled
-      })
-      socket.emit("video-media-change",{
-        enabled:track.enabled
-      })
+
+      const stream=await startCamera()
+      if(!stream) return
+      setVideoOn(true)
+      socket.emit("video-media-change",{enabled:true})
     }catch(err){
       console.log(err)
       addNotification("Error in Opening Camera",404,"singleTime")
@@ -678,8 +678,7 @@ useEffect(()=>{
             />
           </div>
           <div className="flex shrink-0 gap-2 overflow-x-auto pb-1 lg:w-56 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0 lg:pr-12 xl:w-72">
-            {localStream && (
-              <VideoCard
+            <VideoCard
                 stream={localStream}
                 name="You"
                 Mic={MicOn}
@@ -688,14 +687,12 @@ useEffect(()=>{
                 profilePhoto={me?.image}
                 className="w-36 shrink-0 sm:w-44 lg:w-full"
               />
-            )}
             {otherParticipantCards}
           </div>
         </div>
       ) : (
         <div className="absolute inset-0 grid auto-rows-fr grid-cols-1 gap-3 overflow-y-auto p-3 pt-16 pb-24 sm:grid-cols-2 sm:p-4 sm:pt-16 sm:pb-24 lg:grid-cols-3 xl:grid-cols-4">
-          {localStream && (
-            <VideoCard
+          <VideoCard
               stream={localStream}
               name="You"
               Mic={MicOn}
@@ -703,7 +700,6 @@ useEffect(()=>{
               isYou={true}
               profilePhoto={me?.image}
             />
-          )}
           {myPreview && (
             <VideoCard
               stream={myPreview}
